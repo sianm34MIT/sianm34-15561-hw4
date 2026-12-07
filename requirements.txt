@@ -1,0 +1,16 @@
+# Pinned versions used to produce the results (Python 3.12, x64).
+# On Windows ARM64, use an x64 Python build: statsmodels/econml have no ARM64 wheels.
+pandas==3.1.2
+pyarrow==26.0.1
+numpy==2.5.5
+scipy==1.18.1
+scikit-learn==1.9.1
+statsmodels==0.15.0
+lightgbm==4.7.0
+econml==0.17.1
+shap==0.54.1
+matplotlib==3.11.2
+openpyxl==3.1.5
+pytest==9.2.0
+tabulate==0.10.0
+jupyter

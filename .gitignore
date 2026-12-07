@@ -1,0 +1,33 @@
+# --- Data: Freddie Mac terms restrict redistribution. Never commit loan-level data. ---
+data/raw/*
+data/processed/*
+*.zip
+*.txt.gz
+*.parquet
+sample_orig_*.txt
+sample_perf_*.txt
+orig_*.txt
+perf_*.txt
+
+# Keep folder placeholders
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# --- Secrets / local config ---
+.env
+*.local.*
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

@@ -1,0 +1,67 @@
+file,position,name,dtype,official_name
+orig,1,classic_fico,int,Classic FICO
+orig,2,first_payment_date,yyyymm,First Payment Date
+orig,3,first_time_homebuyer,str,First Time Homebuyer Indicator
+orig,4,maturity_date,yyyymm,Maturity Date
+orig,5,msa,str,Metropolitan Statistical Area (MSA) Or Metropolitan Division
+orig,6,mi_pct,int,Mortgage Insurance Percentage (MI %)
+orig,7,num_units,int,Number of Units
+orig,8,occupancy_status,str,Occupancy Status
+orig,9,orig_cltv,int,Original Combined Loan-to-Value (CLTV)
+orig,10,orig_dti,int,Original Debt-to-Income (DTI) Ratio
+orig,11,orig_upb,float,Original UPB
+orig,12,orig_ltv,int,Original Loan-to-Value (LTV)
+orig,13,orig_interest_rate,float,Original Interest Rate
+orig,14,channel,str,Channel
+orig,15,prepayment_penalty,str,Prepayment Penalty Indicator
+orig,16,amortization_type,str,Amortization Type
+orig,17,property_state,str,Property State
+orig,18,property_type,str,Property Type
+orig,19,postal_code,str,Postal Code
+orig,20,loan_id,str,Loan Identifier
+orig,21,loan_purpose,str,Loan Purpose
+orig,22,orig_loan_term,int,Original Loan Term
+orig,23,num_borrowers,int,Number of Borrowers
+orig,24,seller_name,str,Seller Name
+orig,25,super_conforming,str,Super Conforming Flag
+orig,26,pre_harp_loan_id,str,Pre-HARP Loan Sequence Number
+orig,27,special_eligibility_program,str,Special Eligibility Program
+orig,28,harp_indicator,str,HARP Indicator
+orig,29,property_valuation_method,str,Property Valuation Method
+orig,30,interest_only,str,Interest Only (I/O) Indicator
+orig,31,vantagescore_4,int,VantageScore 4.0
+perf,1,loan_id,str,Loan Identifier
+perf,2,period,yyyymm,Period
+perf,3,current_upb,float,Current Actual UPB
+perf,4,delinquency_status,str,Current Loan Delinquency Status
+perf,5,loan_age,int,Loan Age
+perf,6,remaining_months,int,Remaining Months to Legal Maturity
+perf,7,defect_settlement_date,yyyymm,Underwriting Defect and Major Servicing Defect Settlement Date
+perf,8,modification_flag,str,Modification Flag
+perf,9,zero_balance_code,str,Zero Balance Code
+perf,10,zero_balance_date,yyyymm,Zero Balance Effective Date
+perf,11,current_interest_rate,float,Current Interest Rate
+perf,12,non_interest_bearing_upb,float,Current Non-Interest Bearing UPB
+perf,13,ddlpi,yyyymm,Due Date of Last Paid Installment (DDLPI)
+perf,14,mi_recoveries,float,MI Recoveries
+perf,15,net_sales_proceeds,float,Net Sales Proceeds
+perf,16,non_mi_recoveries,float,Non MI Recoveries
+perf,17,total_expenses,float,Total Expenses
+perf,18,legal_costs,float,Legal Costs
+perf,19,maintenance_costs,float,Maintenance and Preservation Costs
+perf,20,taxes_insurance,float,Taxes and Insurance
+perf,21,misc_expenses,float,Miscellaneous Expenses
+perf,22,actual_loss,float,Actual Loss
+perf,23,cumulative_mod_costs,float,Cumulative Modification Costs
+perf,24,rate_step_indicator,str,Interest Rate Step Indicator
+perf,25,payment_deferral_flag,str,Payment Deferral Flag
+perf,26,estimated_ltv,int,Estimated Loan-to-Value (ELTV)
+perf,27,zero_balance_removal_upb,float,Zero Balance Removal UPB
+perf,28,delinquent_accrued_interest,float,Delinquent Accrued Interest
+perf,29,disaster_delinquency,str,Delinquency Due to Disaster
+perf,30,borrower_assistance_plan,str,Borrower Assistance Plan
+perf,31,current_period_mod_costs,float,Current Period Modification Costs
+perf,32,interest_bearing_upb,float,Current Interest Bearing UPB
+perf,33,mi_cancellation,str,Mortgage Insurance Cancellation Indicator
+perf,34,servicer_name,str,Servicer Name
+perf,35,bankruptcy_cramdown_costs,float,Bankruptcy Cramdown Costs
