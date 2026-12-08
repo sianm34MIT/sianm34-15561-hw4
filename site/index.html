@@ -47,11 +47,10 @@
       <span class="sep" aria-hidden="true"></span>
       <a href="#data"><small>Data</small><span>Source</span></a>
       <a href="#history"><small>Data</small><span>History</span></a>
+      <a class="q" href="#results"><small>Findings</small><span>Results</span></a>
       <span class="sep" aria-hidden="true"></span>
       <a class="q" href="#design"><small>Method</small><span>Design</span></a>
       <a class="q" href="#models"><small>Method</small><span>Models</span></a>
-      <a class="q" href="#evaluation"><small>Method</small><span>Evaluation</span></a>
-      <a class="q" href="#results"><small>Findings</small><span>Results</span></a>
       <span class="sep" aria-hidden="true"></span>
       <a href="#limits"><small>Caveats</small><span>Limits</span></a>
       <a href="#robustness"><small>Code</small><span>Errors</span></a>
@@ -66,7 +65,9 @@
 <section class="view" id="summary">
   <div class="qhead"><span class="eyebrow">Summary</span>
     <h2>Relief helps most where it matters most: for the customers most likely to default</h2>
-    <p class="summary-lede"><b>The question:</b> when customers fall seriously behind, does payment relief stop them defaulting, and which customers does it help most? We followed 9,735 Freddie Mac borrowers who first fell two payments behind in 2014-2019, and compared those offered relief with similar customers who were not.</p></div>
+    <p class="summary-lede"><b>What we looked at:</b> US home-loan (mortgage) lending data from Freddie Mac, which records every monthly payment and every relief plan for a random sample of borrowers. A customer has <b>fallen behind</b> when they are 60 or more days late, meaning two monthly payments missed.</p>
+    <p class="summary-lede"><b>What we did:</b> two things. First, an analysis of how effective relief is: we followed 9,735 borrowers who first fell behind in 2014-2019 and compared those given relief with similar customers who were not. Second, a machine-learning prediction of where relief will be most effective: a model that ranks, on the day a customer falls behind, who is most likely to default and so most likely to benefit.</p>
+    <p class="summary-lede"><b>The question:</b> does payment relief stop customers who fall behind from defaulting, and which customers does it help most?</p></div>
 
   <div class="grid">
     <div class="panel"><h3>The riskiest fifth of customers who fell behind</h3>
@@ -114,7 +115,7 @@
     <p>When customers fall seriously behind on payments, does payment relief stop them defaulting, and which customers does it help most?</p></div>
   <div class="panel framing">
     <div><p class="kicker">The goal</p>
-      <p>The goal has two sides. For the lender: <b>fewer defaults, fewer missed payments and lower collection costs</b> across the existing portfolio. For the customer: <b>getting back on track with repayments, and staying a customer</b>. Payment relief (a pause, a repayment plan, or new loan terms) is the tool. The question is when it works, for whom, and which kind.</p>
+      <p>The goal has two sides. For the lender: <b>fewer defaults, fewer missed payments and lower collection costs</b> across the existing portfolio. For the customer: <b>getting back on track with repayments, and retaining their loans and credit scores</b>. Payment relief (a pause, a repayment plan, or new loan terms) is the tool. The question is when it works, for whom, and which kind.</p>
       <p>We measure three outcomes over the two years after a customer first falls two payments behind: <b>default</b> (the loan ends in loss), <b>back on track</b> (six months in a row of on-time payments), and <b>paid off early</b> (the customer sells or refinances elsewhere, a rough sign of leaving).</p></div>
     <div><p class="kicker">Where this comes from</p>
       <p>This project tests a proposal to use machine learning to offer each card installment customer the relief most likely to keep them repaying. The proposal rests on two claims: relief helps, and how much it helps differs from customer to customer. There is no public data on card relief, but public mortgage data records every relief plan and many years of monthly payments. We use it to test those claims and the method, as directional evidence.</p></div>
@@ -168,6 +169,11 @@
     <figure>
       <img src="figures/timeseries_relief.png" alt="Four stacked line charts, 2000 to 2026. Panel 1: the share of loans 60 or more days late rises to about 3.5% in 2010 to 2013 and spikes to about 4% in 2020, when forbearance also spikes. Panel 2: relief starts are mostly modifications after 2008, a mix of plans from 2014, and a forbearance surge in April 2020. Panel 3: foreclosure and short-sale events peak in 2011 to 2013 and are near zero after 2020. Panel 4: the share of newly delinquent loans already in a relief plan is under 10% from 2014 to 2019 and about 95% in mid-2020." loading="lazy">
       <figcaption>Freddie Mac SFLLD samples, all origination years, weighted to true loan counts. Grey bands: post-2008 crisis and COVID.</figcaption>
+      <ul class="fignotes">
+        <li><b>Chart 2, from 2014:</b> repayment, trial and forbearance plans were only recorded from January 2014 (dashed line), so they appear to start then. They existed before; the 2014-2015 level reflects the backlog of loans still behind after the 2008 crisis.</li>
+        <li><b>Chart 3, serious credit events:</b> loans that ended in a loss to the lender, either a short sale or charge-off (the home sold for less than is owed, or the debt written off; Freddie Mac code 03) or a foreclosed home sold after the lender took it back (code 09). Foreclosure sales to outside buyers at auction (code 02) and sales of bad loans (code 15) are not included, so the chart understates total losses; it is meant to show the trend.</li>
+        <li><b>Late-2017 spike:</b> Hurricanes Harvey, Irma and Maria (August-September 2017). In October-November 2017, 72% of newly late loans were in Florida, Texas or Puerto Rico, against 14% earlier that year, and lenders offered disaster forbearance, which explains the jump in relief in Chart 4.</li>
+      </ul>
     </figure>
   </div>
   <div class="callouts">
@@ -175,66 +181,15 @@
       <ul class="gaps">
         <li><b>After 2008, distress was slow and long.</b> About 3.5% of loans were 60+ days late for roughly four years, and most never received a modification.</li>
         <li><b>In 2020, relief came first.</b> Forbearance surged in April 2020, and about 95% of loans that went 60+ days late in mid-2020 were already in a relief plan.</li>
-        <li><b>Foreclosures followed 2008 but not 2020.</b> Serious credit events peaked in 2011-2013 and stayed near zero after 2020. Rising house prices and relief both plausibly contributed; this chart cannot separate them.</li>
+        <li><b>After 2008 many people lost their homes; after 2020 very few did.</b> Foreclosures and short sales peaked in 2011-2013 and stayed near zero after 2020, even though the share of loans behind was just as high. Relief came first in 2020, but so did a pause on foreclosures (March 2020 to July 2021) and a sharp rise in house prices, which let struggling owners sell rather than lose the home. This chart shows that far fewer homes were lost when relief came first, not that relief alone caused it.</li>
       </ul></div>
     <div class="callout impl"><h3>What this means for the design</h3>
       <p>In 2020-2022 almost every struggling borrower got relief, so there is no comparison group, and before 2014 assistance plans were not recorded. The relief analysis therefore uses 2014-2019, when most borrowers became delinquent without relief already in place.</p></div>
   </div>
 </section>
 
-<section class="view" id="design">
-  <div class="qhead"><span class="eyebrow">5 · Study design</span>
-    <h2>Everything the model uses is known on the day a loan first goes 60+ days late</h2></div>
-  <div class="stages" role="img" aria-label="Study timeline: features from the 12 months before entry and the entry month; relief counts if it starts in months 0 to 3; outcomes measured over months 1 to 24.">
-    <div class="stage"><span class="when">Months −12 to 0</span><b>Features</b><p>Origination details, status at entry, the prior 12 months of payments, and any earlier relief.</p></div>
-    <div class="stage"><span class="when">Months 0 to 3</span><b>Relief?</b><p>A modification, payment deferral, or new forbearance / repayment / trial plan starting in this window.</p></div>
-    <div class="stage"><span class="when">Months 1 to 24</span><b>Outcome</b><p>Default, recovered or paid off. For the relief comparison, measured from month 4 among loans still active at month 3.</p></div>
-  </div>
-  <div class="panel">
-    <dl class="spec">
-      <dt>Default</dt><dd>Foreclosure sale, short sale or charge-off, foreclosed home sold, or non-performing loan sale (Freddie Mac codes 02, 03, 09, 15), or 180+ days late while <b>not</b> in a forbearance, repayment or trial plan. Missed payments inside a plan are expected, so they do not count.</dd>
-      <dt>Recovered</dt><dd>Current for 6 months in a row, or sold as a reperforming loan (code 16).</dd>
-      <dt>Landmark</dt><dd>For the relief comparison, outcomes are measured from month 4 among loans still active at month 3, so borrowers who default before relief could start are not counted as "untreated".</dd>
-      <dt>No look-ahead</dt><dd>An automated test changes every value after the entry month and confirms that no model input moves.</dd>
-      <dt>Out-of-time testing</dt><dd>Settings are tuned by training on 1999-2012 and checking on 2013-2016. Each test era (2017-2019, COVID 2020-2022, 2023+) is then scored by models trained only on loans that went 60+ days late at least 3 years earlier, so every training outcome was already known. This is how a servicer would actually retrain.</dd>
-    </dl>
-  </div>
-</section>
-
-<section class="view" id="models">
-  <div class="qhead"><span class="eyebrow">6 · Models</span>
-    <h2>Simplest first: every model has to beat a rule a servicer could run in a spreadsheet</h2></div>
-  <div class="tablebox">
-  <table>
-    <thead><tr><th>Task</th><th>Model</th><th>Why</th><th>Alternatives considered</th></tr></thead>
-    <tbody>
-      <tr><td>Non-AI baseline</td><td>Rule-based points score: credit-score band, loan-to-value band, prior late payments, how late at entry</td><td>What a servicer could run with a spreadsheet; the bar ML must clear. Fixed before any results</td><td>"Everyone at 60+ days is high risk"</td></tr>
-      <tr><td>Non-AI, updated</td><td>Same rule, using today's loan-to-value (house prices)</td><td>Added after first results, to give the rule the same economic data as the models</td><td>Unemployment cut-offs</td></tr>
-      <tr><td>Simple model</td><td>Logistic regression</td><td>Transparent, well-calibrated, strong baseline for tabular credit data</td><td>Scorecard bins</td></tr>
-      <tr><td>Main risk model</td><td>Gradient-boosted trees (LightGBM), with and without the economic data</td><td>Captures non-linear effects and interactions; handles missing values natively; fast. The "loan data only" version shows what the economic data add</td><td>Random forest (usually less accurate); neural nets (more tuning, no clear gain on tabular data, harder to explain)</td></tr>
-      <tr><td>Who gets relief</td><td>Propensity model (logistic and boosted)</td><td>Checks overlap and balances relieved vs not-relieved borrowers</td><td>Matching only</td></tr>
-      <tr><td>Relief by borrower type</td><td>T-learner, X-learner, causal forest</td><td>Estimate how the relief-outcome gap differs across borrowers</td><td>Single model with a relief indicator; subgroup tables</td></tr>
-    </tbody>
-  </table>
-  </div>
-</section>
-
-<section class="view" id="evaluation">
-  <div class="qhead"><span class="eyebrow">7 · Evaluation</span>
-    <h2>Judged only on later years the models never saw</h2></div>
-  <div class="panel">
-    <ul class="gaps">
-      <li><b>Held-out later years only.</b> No loan used in training or tuning appears in the test set, and the test period is later in time.</li>
-      <li><b>Ranking:</b> ROC-AUC, and precision-recall AUC, which matters when defaults are rare.</li>
-      <li><b>Calibration:</b> do predicted probabilities match observed default rates? Brier score and calibration plot.</li>
-      <li><b>Business view:</b> if the team can only reach out to the 10% or 20% of late customers the model ranks riskiest, what share of future defaults do they reach in time?</li>
-      <li><b>Relief analysis:</b> covariate balance before and after weighting, propensity overlap, a placebo outcome, and sensitivity to unmeasured confounding.</li>
-    </ul>
-  </div>
-</section>
-
 <section class="view" id="results">
-  <div class="qhead"><span class="eyebrow">8 · Results</span>
+  <div class="qhead"><span class="eyebrow">5 · Results</span>
     <h2>Risk can be ranked before COVID, not after, and a simple model does as well as the complex one</h2>
     <p>Each era is scored by models trained only on earlier years. Rates and metrics are weighted to true loan counts.</p></div>
   <div class="kpis">
@@ -278,8 +233,45 @@
   </div>
 </section>
 
+<section class="view" id="design">
+  <div class="qhead"><span class="eyebrow">6 · Study design</span>
+    <h2>Everything the model uses is known on the day a loan first goes 60+ days late</h2></div>
+  <div class="stages" role="img" aria-label="Study timeline: features from the 12 months before entry and the entry month; relief counts if it starts in months 0 to 3; outcomes measured over months 1 to 24.">
+    <div class="stage"><span class="when">Months −12 to 0</span><b>Features</b><p>Origination details, status at entry, the prior 12 months of payments, and any earlier relief.</p></div>
+    <div class="stage"><span class="when">Months 0 to 3</span><b>Relief?</b><p>A modification, payment deferral, or new forbearance / repayment / trial plan starting in this window.</p></div>
+    <div class="stage"><span class="when">Months 1 to 24</span><b>Outcome</b><p>Default, recovered or paid off. For the relief comparison, measured from month 4 among loans still active at month 3.</p></div>
+  </div>
+  <div class="panel">
+    <dl class="spec">
+      <dt>Default</dt><dd>Foreclosure sale, short sale or charge-off, foreclosed home sold, or non-performing loan sale (Freddie Mac codes 02, 03, 09, 15), or 180+ days late while <b>not</b> in a forbearance, repayment or trial plan. Missed payments inside a plan are expected, so they do not count.</dd>
+      <dt>Recovered</dt><dd>Current for 6 months in a row, or sold as a reperforming loan (code 16).</dd>
+      <dt>Landmark</dt><dd>For the relief comparison, outcomes are measured from month 4 among loans still active at month 3, so borrowers who default before relief could start are not counted as "untreated".</dd>
+      <dt>No look-ahead</dt><dd>An automated test changes every value after the entry month and confirms that no model input moves.</dd>
+      <dt>Out-of-time testing</dt><dd>Settings are tuned by training on 1999-2012 and checking on 2013-2016. Each test era (2017-2019, COVID 2020-2022, 2023+) is then scored by models trained only on loans that went 60+ days late at least 3 years earlier, so every training outcome was already known. This is how a servicer would actually retrain.</dd>
+    </dl>
+  </div>
+</section>
+
+<section class="view" id="models">
+  <div class="qhead"><span class="eyebrow">7 · Models</span>
+    <h2>Simplest first: every model has to beat a rule a servicer could run in a spreadsheet</h2></div>
+  <div class="tablebox">
+  <table>
+    <thead><tr><th>Task</th><th>Model</th><th>Why</th><th>Alternatives considered</th></tr></thead>
+    <tbody>
+      <tr><td>Non-AI baseline</td><td>Rule-based points score: credit-score band, loan-to-value band, prior late payments, how late at entry</td><td>What a servicer could run with a spreadsheet; the bar ML must clear. Fixed before any results</td><td>"Everyone at 60+ days is high risk"</td></tr>
+      <tr><td>Non-AI, updated</td><td>Same rule, using today's loan-to-value (house prices)</td><td>Added after first results, to give the rule the same economic data as the models</td><td>Unemployment cut-offs</td></tr>
+      <tr><td>Simple model</td><td>Logistic regression</td><td>Transparent, well-calibrated, strong baseline for tabular credit data</td><td>Scorecard bins</td></tr>
+      <tr><td>Main risk model</td><td>Gradient-boosted trees (LightGBM), with and without the economic data</td><td>Captures non-linear effects and interactions; handles missing values natively; fast. The "loan data only" version shows what the economic data add</td><td>Random forest (usually less accurate); neural nets (more tuning, no clear gain on tabular data, harder to explain)</td></tr>
+      <tr><td>Who gets relief</td><td>Propensity model (logistic and boosted)</td><td>Checks overlap and balances relieved vs not-relieved borrowers</td><td>Matching only</td></tr>
+      <tr><td>Relief by borrower type</td><td>T-learner, X-learner, causal forest</td><td>Estimate how the relief-outcome gap differs across borrowers</td><td>Single model with a relief indicator; subgroup tables</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
 <section class="view" id="limits">
-  <div class="qhead"><span class="eyebrow">9 · Credibility and limits</span>
+  <div class="qhead"><span class="eyebrow">8 · Credibility and limits</span>
     <h2>What these results can and cannot support</h2></div>
   <div class="panel">
     <ul class="gaps">
@@ -294,7 +286,7 @@
 </section>
 
 <section class="view" id="robustness">
-  <div class="qhead"><span class="eyebrow">10 · Error handling</span>
+  <div class="qhead"><span class="eyebrow">9 · Error handling</span>
     <h2>How the code handles errors and unexpected inputs</h2></div>
   <div class="panel">
     <ul class="gaps">
@@ -311,14 +303,14 @@
 </section>
 
 <section class="view" id="implications">
-  <div class="qhead"><span class="eyebrow">11 · Implications</span>
+  <div class="qhead"><span class="eyebrow">10 · Implications</span>
     <h2>What this suggests for a card portfolio: fewer losses and more customers kept on track</h2></div>
   <div class="callout impl"><h3><span class="pill warn">Analogy, not a result</span> &nbsp;Pending</h3>
     <p>Once the relief results are in, this section will set out what the mortgage evidence suggests for offering relief across a card installment portfolio: who to reach first, which kind of help to offer, the likely effect on defaults, collection costs and retention, and what a small randomized pilot would need to show before rolling it out.</p></div>
 </section>
 
 <section class="view" id="reproduce">
-  <div class="qhead"><span class="eyebrow">12 · Reproduce</span>
+  <div class="qhead"><span class="eyebrow">11 · Reproduce</span>
     <h2>All code, tests and documentation are public</h2></div>
   <div class="panel">
     <p><a href="https://github.com/sianm34MIT/sianm34-15561-hw4">github.com/sianm34MIT/sianm34-15561-hw4</a>. The README lists the steps from raw download to every figure on this page. Design decisions are logged with dates in <code>docs/decisions.md</code>.</p>

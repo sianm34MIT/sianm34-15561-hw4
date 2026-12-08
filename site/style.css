@@ -181,3 +181,6 @@ footer.foot a { color: #fff; }
 .hbar .val { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); text-align: right; }
 @media (max-width: 560px) { .hbar { grid-template-columns: minmax(0, 1fr) 3.2em; } .hbar .track { grid-column: 1 / -1; order: 3; } }
 .summary-lede { font-size: 1.08rem; color: var(--ink-2); max-width: 74ch; }
+
+.fignotes { margin: 0.6rem 0 0; padding-left: 1.1rem; font-size: 0.82rem; color: var(--muted); max-width: 90ch; }
+.fignotes li { margin: 0.3rem 0; }
