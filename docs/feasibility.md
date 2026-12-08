@@ -1,7 +1,7 @@
 # Phase 1 feasibility (2026-12-07)
 
 Script: `src/feasibility.py 1999 ... 2026` → `docs/feasibility_counts.csv`, `docs/feasibility_flag_values.csv`.
-Data: Freddie Mac SFLLD Release 48 sample files, all 28 vintages 1999-2026 (50,000 loans per full vintage; ~1.36M loans, ~79M loan-months). Visual: `figures/timeseries_relief.png` (`src/timeseries.py`).
+Data: Freddie Mac SFLLD Release 48 sample files, all 28 vintages 1999-2026 (50,000 loans per full vintage; 1,375,000 loans, 76.0M loan-months). Visual: `figures/timeseries_relief.png` (`src/timeseries.py`).
 
 A first pass on 5 vintages (2007-09, 2018-19) failed the gate: too few treated loans in 2008-13, no untreated comparison group in 2020-22 (summary in `decisions.md`). This page reports the 28-vintage run.
 

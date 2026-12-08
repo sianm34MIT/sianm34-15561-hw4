@@ -1,0 +1,7 @@
+group,loans,share_of_sample,mean_risk_band,default,back_on_track,paid_off,default_same_risk_no_relief,back_on_track_same_risk_no_relief,paid_off_same_risk_no_relief
+No relief,8061,0.828,2.9971,0.3975,0.4296,0.1303,,,
+Forbearance,543,0.0558,2.9241,0.3778,0.5125,0.1376,0.3803,0.44,0.1334
+Repayment plan,430,0.0442,2.7821,0.2909,0.4756,0.1319,0.3708,0.4454,0.1359
+Trial plan (to modification),655,0.0673,3.3199,0.3249,0.5931,0.0874,0.4315,0.4109,0.1239
+Modification or deferral only,46,0.0047,2.6142,0.1413,0.7102,0.1577,0.3538,0.4564,0.1407
+Any relief,1674,0.172,3.0362,0.3287,0.5402,0.1169,0.3974,0.4303,0.1305

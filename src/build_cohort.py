@@ -4,7 +4,8 @@ Design (see docs/decisions.md and docs/data_dictionary.md):
   entry (m = 0)   first month delinquency status >= 2 (60+ days late)
   features        ONLY rows with m <= 0 (origination + status at entry + prior 12 months)
   outcomes        months 1..24 after entry:
-                    default   = zero balance 02/03/09/15 or 180+ days delinquent (status >= 6)
+                    default   = zero balance 02/03/09/15, or 180+ days delinquent (status >= 6)
+                                in a month with NO borrower assistance plan (F/R/T) active
                     strict    = zero balance 02/03/09/15 only
                     recovered = zero balance 16, or current 6 consecutive months
                     prepaid   = zero balance 01
@@ -127,7 +128,11 @@ def build_from_frames(perf: pd.DataFrame, orig: pd.DataFrame, vintage: int, weig
     post["cur_run"] = cur.groupby([pl, run_id]).cumsum().where(cur, 0)
 
     o = pd.DataFrame(index=f.index)
-    o["m_default"] = _first_m(zb.isin(DEFAULT_ZB) | post["dq"].ge(6), pm, pl)
+    # 180+ days late counts only outside assistance-plan months: missed payments during
+    # forbearance / repayment / trial plans still accrue as delinquency (mechanical, not default).
+    in_plan = post["borrower_assistance_plan"].notna()
+    o["m_default"] = _first_m(zb.isin(DEFAULT_ZB) | (post["dq"].ge(6) & ~in_plan), pm, pl)
+    o["m_dq180_any"] = _first_m(post["dq"].ge(6), pm, pl)
     o["m_default_strict"] = _first_m(zb.isin(DEFAULT_ZB), pm, pl)
     o["m_prepaid"] = _first_m(zb.eq("01"), pm, pl)
     o["m_recovered"] = _first_m(zb.eq("16") | post["cur_run"].ge(CURE_RUN), pm, pl)
@@ -158,6 +163,9 @@ def build_from_frames(perf: pd.DataFrame, orig: pd.DataFrame, vintage: int, weig
         t[name] = win[col].groupby(win["loan_id"]).any()
     t = t.fillna(False).astype(bool)
     t["treat_month"] = _first_m(win["start_any"], win["m"], win["loan_id"])
+    # which plan started first in the window: F forbearance, R repayment, T trial (path to modification)
+    starts = win[win["start_plan"]]
+    t["treat_plan_type"] = starts.groupby("loan_id")["borrower_assistance_plan"].first().reindex(t.index)
     # landmark: still active and not in default at month 3
     t["active_at_landmark"] = (o["last_m"] >= LANDMARK) & (o["m_exit"].isna() | (o["m_exit"] > LANDMARK)) & (
         o["m_default"].isna() | (o["m_default"] > LANDMARK))

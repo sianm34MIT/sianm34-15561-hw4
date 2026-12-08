@@ -1,6 +1,8 @@
 # External data sources: research notes (2026-12-07)
 
-Desk research only; nothing downloaded yet. "UNVERIFIED" = not confirmed from the source.
+**Update 2026-12-07 (used):** state-level series were downloaded from FRED by `src/econ_data.py` into `data/external/`: FHFA all-transactions house price index by state (`{ST}STHPI`, quarterly; none for Puerto Rico), BLS LAUS unemployment rate by state (`{ST}UR`, monthly SA), and the Freddie Mac PMMS 30-year rate (`MORTGAGE30US`). Features and publication lags are in `src/econ_features.py`. Metro-level LAUS was not used (state level only).
+
+Original desk research below. "UNVERIFIED" = not confirmed from the source.
 SFLLD join keys available: MSA/Metropolitan Division code (5-digit), ZIP3, state, month. No county.
 
 ## BLS LAUS (local unemployment): recommended, with state fallback

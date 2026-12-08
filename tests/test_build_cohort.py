@@ -85,6 +85,21 @@ def test_default_via_180_days_late():
     assert c.loc["A", "default_24"] and c.loc["A", "m_default"] == 4
 
 
+def test_180_days_late_inside_assistance_plan_is_not_default():
+    s = ["0", "0", "1", "2", "3", "4", "5", "6", "7", "8"] + ["0"] * 20
+    in_plan = make_loan("F", s, borrower_assistance_plan={i: "F" for i in range(4, 10)})
+    c = build(in_plan)
+    assert not c.loc["F", "default_24"]
+    assert c.loc["F", "m_dq180_any"] == 4  # still recorded as 180+ late
+
+
+def test_180_days_late_after_plan_ends_is_default():
+    s = ["0", "0", "1", "2", "3", "4", "5", "6", "7", "8"] + ["9"] * 20
+    plan_then_stop = make_loan("A", s, borrower_assistance_plan={i: "F" for i in range(4, 8)})
+    c = build(plan_then_stop)
+    assert c.loc["A", "default_24"] and c.loc["A", "m_default"] == 5  # first 180+ month outside the plan
+
+
 def test_whole_loan_sale_counts_as_default_and_prepay_does_not():
     s = ["0", "0", "1", "2", "3", "4"]
     sold = make_loan("S", s, zero_balance_code={5: "15"})
@@ -120,6 +135,7 @@ def test_treatment_window_and_types():
     assert c.loc["IN", "treated"] and c.loc["IN", "treated_mod"] and c.loc["IN", "treat_month"] == 2
     assert not c.loc["OUT", "treated"]
     assert c.loc["PL", "treated"] and c.loc["PL", "treated_plan"] and not c.loc["PL", "relief_prior"]
+    assert c.loc["PL", "treat_plan_type"] == "T" and pd.isna(c.loc["IN", "treat_plan_type"])
 
 
 def test_relief_prior_when_plan_already_running():

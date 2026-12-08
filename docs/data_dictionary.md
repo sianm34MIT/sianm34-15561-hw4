@@ -37,7 +37,8 @@ Loan-level data: stored outside the repo (`$SFLLD_CACHE_DIR` or `<raw>/cache/`),
 
 | Column | Definition |
 |---|---|
-| `m_default` | First month with zero balance 02/03/09/15 **or** 180+ days late (status ≥ 6) |
+| `m_default` | First month with zero balance 02/03/09/15 **or** 180+ days late (status ≥ 6) in a month with no assistance plan (F/R/T) active |
+| `m_dq180_any` | First month 180+ days late, plan or not (sensitivity check) |
 | `m_default_strict` | First month with zero balance 02/03/09/15 |
 | `m_prepaid` | First month with zero balance 01 |
 | `m_recovered` | First month with zero balance 16 **or** 6 consecutive current months |
@@ -56,6 +57,7 @@ Loan-level data: stored outside the repo (`$SFLLD_CACHE_DIR` or `<raw>/cache/`),
 | `treated` | A relief episode **starts** in months 0-3: modification flag Y, payment deferral C, or an assistance plan (F/R/T) switching on |
 | `treated_mod`, `treated_deferral`, `treated_plan`, `treated_forbearance` | By type |
 | `treat_month` | First start month (0-3) |
+| `treat_plan_type` | First assistance plan started in months 0-3: F forbearance, R repayment, T trial (blank if none) |
 | `active_at_landmark` | Still active and not in default at month 3 |
 | `default_4_24`, `default_strict_4_24`, `cure6_4_24` | Outcomes over months 4-24 for loans active at the landmark |
 

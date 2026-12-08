@@ -47,11 +47,13 @@ python src/feasibility.py (1999..2026)            # Phase 1 counts -> docs/feasi
 python src/timeseries.py (1999..2026)             # figures/timeseries_relief.png
 python src/build_cohort.py (1999..2026)           # analysis table -> <cache>/cohort.parquet
 python src/eda.py                                 # figures/eda_overview.png, docs/eda_summary.md
+python src/econ_data.py                           # public FRED series -> data/external/ (already committed)
+python src/models_risk.py                         # risk models -> docs/risk_results.md, figures/risk_models.png
 ```
 
 On Windows ARM64, use an x64 build of Python 3.12 (statsmodels and econml have no ARM64 wheels).
 
-More steps will be added here as each phase lands (feasibility counts, cohort build, models, figures).
+Economic context (state house prices, state unemployment, 30-year mortgage rate) comes from public FRED series, saved in `data/external/` so the analysis does not depend on FRED staying online.
 
 ## Repo layout
 
