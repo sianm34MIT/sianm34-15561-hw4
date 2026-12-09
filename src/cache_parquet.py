@@ -28,6 +28,20 @@ import load_sfl as L
 
 
 def cache_dir() -> Path:
+    """Return the Parquet cache folder, creating it if needed.
+
+    Uses $SFLLD_CACHE_DIR if set, else <raw_dir>/cache.
+
+    Args:
+        None.
+
+    Returns:
+        Path: The cache folder.
+
+    Raises:
+        load_sfl.SFLLoadError: If $SFLLD_CACHE_DIR is unset and the
+            raw data folder does not exist.
+    """
     env = os.environ.get("SFLLD_CACHE_DIR")
     path = Path(env) if env else L.raw_dir() / "cache"
     path.mkdir(parents=True, exist_ok=True)
@@ -35,7 +49,27 @@ def cache_dir() -> Path:
 
 
 def convert(year: int, file_type: str, force: bool = False) -> Path:
-    """Write <cache>/<file_type>_<year>.parquet from the sample zip; return its path."""
+    """Convert one file of a sample zip to cached Parquet.
+
+    Checks the field count, reads <raw_dir>/sample_<year>.zip member
+    sample_<file_type>_<year>.txt with every column as a string, and
+    writes <cache>/<file_type>_<year>.parquet (zstd) via a temporary
+    file, so an interrupted run leaves no partial cache.
+
+    Args:
+        year (int): Origination year of the sample, e.g. 2007.
+        file_type (str): "orig" (origination) or "perf" (monthly
+            performance).
+        force (bool): Rebuild even if the Parquet file already exists.
+
+    Returns:
+        Path: Path of the Parquet file (existing or newly written).
+
+    Raises:
+        load_sfl.SFLLoadError: If the raw folder or schema is missing
+            or the field count does not match the schema.
+        FileNotFoundError: If the sample zip is missing.
+    """
     out = cache_dir() / f"{file_type}_{year}.parquet"
     if out.exists() and not force:
         return out
@@ -61,7 +95,23 @@ def convert(year: int, file_type: str, force: bool = False) -> Path:
 
 
 def read_cached(year: int, file_type: str, columns: list[str] | None = None):
-    """Read a cached Parquet file as pandas (strings; apply load_sfl recodes/types downstream)."""
+    """Read a cached Parquet file as raw strings.
+
+    No sentinel recodes or type conversion are applied; use
+    read_typed for that.
+
+    Args:
+        year (int): Origination year of the sample.
+        file_type (str): "orig" or "perf".
+        columns (list[str] | None): Columns to read; None reads all.
+
+    Returns:
+        pd.DataFrame: One row per record, string columns (empty fields
+            are null).
+
+    Raises:
+        load_sfl.SFLLoadError: If the cached file does not exist.
+    """
     path = cache_dir() / f"{file_type}_{year}.parquet"
     if not path.exists():
         raise L.SFLLoadError(f"{path} not found; run: python src/cache_parquet.py {year}")
@@ -69,7 +119,22 @@ def read_cached(year: int, file_type: str, columns: list[str] | None = None):
 
 
 def read_typed(year: int, file_type: str, columns: list[str] | None = None):
-    """Read cached Parquet with load_sfl's sentinel recodes and schema dtypes applied."""
+    """Read a cached Parquet file with load_sfl cleaning applied.
+
+    Strips whitespace, replaces missing-value codes with NaN and
+    converts columns to their schema dtypes.
+
+    Args:
+        year (int): Origination year of the sample.
+        file_type (str): "orig" or "perf".
+        columns (list[str] | None): Columns to read; None reads all.
+
+    Returns:
+        pd.DataFrame: The typed records.
+
+    Raises:
+        load_sfl.SFLLoadError: If the cached file does not exist.
+    """
     df = read_cached(year, file_type, columns)
     for col in df.columns:
         df[col] = df[col].str.strip()
@@ -78,6 +143,16 @@ def read_typed(year: int, file_type: str, columns: list[str] | None = None):
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Cache the orig and perf files for each requested year.
+
+    Args:
+        argv (list[str] | None): Command-line arguments (years, then
+            optional "--force"); None reads sys.argv.
+
+    Returns:
+        int: Exit code, 0 if every file was cached, 1 if any was
+            skipped. Writes Parquet files and prints row counts.
+    """
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("years", nargs="+", type=int)
     ap.add_argument("--force", action="store_true", help="rebuild even if the cache exists")

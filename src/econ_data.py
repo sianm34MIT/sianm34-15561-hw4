@@ -40,12 +40,39 @@ class EconDataError(RuntimeError):
 
 
 def series_ids() -> list[str]:
+    """List every FRED series ID the project uses.
+
+    State house price indexes (no Puerto Rico; FRED has none), state
+    unemployment rates (including PR) and the national 30-year rate.
+
+    Args:
+        None.
+
+    Returns:
+        list[str]: FRED IDs such as "CASTHPI", "CAUR" and
+            "MORTGAGE30US".
+    """
     # FRED has no FHFA state index for Puerto Rico; PR loans get missing house-price features
     return [f"{s}STHPI" for s in STATES if s != "PR"] + [f"{s}UR" for s in STATES] + ["MORTGAGE30US"]
 
 
 def fetch(series: str, retries: int = 3) -> pd.DataFrame:
-    """Download one FRED series as a two-column frame (date, value)."""
+    """Download one FRED series as a two-column frame.
+
+    Failed requests are retried with a growing pause (2 s, 4 s, ...).
+
+    Args:
+        series (str): FRED series ID, e.g. "CAUR".
+        retries (int): Number of download attempts before giving up.
+
+    Returns:
+        pd.DataFrame: Columns "date" and "value" as read from the FRED
+            CSV, unconverted (FRED marks missing values with ".").
+
+    Raises:
+        EconDataError: If every attempt fails or the CSV does not have
+            exactly two columns.
+    """
     req = urllib.request.Request(FRED_URL.format(series), headers={"User-Agent": "Mozilla/5.0 (compatible; academic-research-script)"})
     for attempt in range(retries):
         try:
@@ -64,7 +91,19 @@ def fetch(series: str, retries: int = 3) -> pd.DataFrame:
 
 
 def read_series(series: str) -> pd.Series:
-    """Saved series as a float Series indexed by date ('.' = missing in FRED files)."""
+    """Read a saved series from data/external/ as floats.
+
+    Args:
+        series (str): FRED series ID; reads data/external/<series>.csv.
+
+    Returns:
+        pd.Series: Values indexed by observation date (DatetimeIndex),
+            named after the series. Missing values (FRED's ".") are
+            dropped.
+
+    Raises:
+        EconDataError: If the saved CSV does not exist.
+    """
     path = EXT / f"{series}.csv"
     if not path.exists():
         raise EconDataError(f"{path} not found: run python src/econ_data.py")
@@ -74,6 +113,16 @@ def read_series(series: str) -> pd.Series:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Download any FRED series not yet saved in data/external/.
+
+    Args:
+        argv (list[str] | None): Command-line arguments (only
+            "--force", to re-download everything); None reads sys.argv.
+
+    Returns:
+        int: Exit code, 0 if every download succeeded, 1 if any failed.
+            Writes one CSV per series and prints progress.
+    """
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--force", action="store_true")
     args = ap.parse_args(argv)

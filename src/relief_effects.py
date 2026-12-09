@@ -58,7 +58,24 @@ BLUE, RED, GREY, LIGHT = "#2F6DB5", "#A31F34", "#8A8B8C", "#BDBDBD"
 
 # ---------------------------------------------------------------- data
 def load_sample() -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Return (relief sample, full cohort)."""
+    """Load the cohort and build the relief-analysis sample.
+
+    The sample excludes 2017 hurricane cases and gains columns T
+    (1 = relief starting in months 0-3), group (relief type: "F",
+    "R", "T", "other" or "none") and float outcome columns.
+
+    Args:
+        None.
+
+    Returns:
+        tuple[pd.DataFrame, pd.DataFrame]: (sample, cohort):
+            sample: landmark relief sample with a fresh 0..n-1 index.
+            cohort: the full cohort as loaded.
+
+    Raises:
+        models_risk.RiskModelError: If the cohort file is missing or
+            lacks needed columns such as treat_plan_type.
+    """
     c = R.load_cohort()
     if "treat_plan_type" not in c.columns:
         raise R.RiskModelError("cohort has no treat_plan_type: rebuild it with src/build_cohort.py")
@@ -71,8 +88,22 @@ def load_sample() -> tuple[pd.DataFrame, pd.DataFrame]:
 
 
 def design(d: pd.DataFrame, medians: pd.Series | None = None) -> tuple[pd.DataFrame, pd.Series]:
-    """Numeric matrix for all learners: numeric features (median-imputed, with missing flags for gappy ones)
-    and categorical features as integer codes (trees split on them)."""
+    """Build the numeric feature matrix used by all learners.
+
+    Numeric features are median-imputed; any with more than 2% missing
+    in d also get a 0/1 "<name>_missing" flag. Categorical features
+    become integer category codes (trees split on them; -1 = missing).
+
+    Args:
+        d (pd.DataFrame): Loans with FEATURES_NUM and FEATURES_CAT.
+        medians (pd.Series | None): Imputation values per numeric
+            feature; None computes them from d.
+
+    Returns:
+        tuple[pd.DataFrame, pd.Series]: (X, medians):
+            X: float matrix, one row per row of d.
+            medians: the imputation values used.
+    """
     X = d[FEATURES_NUM].astype(float).copy()
     medians = X.median() if medians is None else medians
     for col in X.columns:
@@ -85,21 +116,57 @@ def design(d: pd.DataFrame, medians: pd.Series | None = None) -> tuple[pd.DataFr
 
 
 def wmean(x, w) -> float:
+    """Compute a weighted mean.
+
+    Args:
+        x (np.ndarray): Values.
+        w (np.ndarray): Weights, same length as x.
+
+    Returns:
+        float: sum(w * x) / sum(w).
+    """
     return float(np.sum(w * x) / np.sum(w))
 
 
 def wse(psi, w) -> float:
-    """Standard error of a weighted mean of influence-function values psi (already centred)."""
+    """Compute a standard error from influence-function values.
+
+    Uses sqrt(sum(w^2 psi^2)) / sum(w), the standard error of a
+    weighted mean whose centred influence values are psi.
+
+    Args:
+        psi (np.ndarray): Influence-function values, already centred.
+        w (np.ndarray): Sample weights, same length as psi.
+
+    Returns:
+        float: The standard error, in the units of psi.
+    """
     return float(np.sqrt(np.sum((w ** 2) * (psi ** 2))) / np.sum(w))
 
 
 def clf(**kw) -> lgb.LGBMClassifier:
+    """Create a LightGBM classifier with the project defaults.
+
+    Args:
+        **kw (Any): Parameters that override the defaults.
+
+    Returns:
+        lgb.LGBMClassifier: An unfitted classifier.
+    """
     params = dict(n_estimators=250, learning_rate=0.03, num_leaves=15, min_child_samples=60, subsample=0.8,
                   subsample_freq=1, colsample_bytree=0.8, reg_lambda=1.0, random_state=SEED, verbose=-1)
     return lgb.LGBMClassifier(**(params | kw))
 
 
 def reg(**kw) -> lgb.LGBMRegressor:
+    """Create a LightGBM regressor with the project defaults.
+
+    Args:
+        **kw (Any): Parameters that override the defaults.
+
+    Returns:
+        lgb.LGBMRegressor: An unfitted regressor.
+    """
     params = dict(n_estimators=250, learning_rate=0.03, num_leaves=15, min_child_samples=60, subsample=0.8,
                   subsample_freq=1, colsample_bytree=0.8, reg_lambda=1.0, random_state=SEED, verbose=-1)
     return lgb.LGBMRegressor(**(params | kw))
@@ -107,7 +174,31 @@ def reg(**kw) -> lgb.LGBMRegressor:
 
 # ---------------------------------------------------------------- nuisance models (cross-fitted)
 def crossfit(s: pd.DataFrame, X: pd.DataFrame):
-    """Out-of-fold propensity (logistic and LightGBM) and outcome predictions mu0, mu1 for every outcome."""
+    """Fit cross-fitted propensity and outcome models.
+
+    In each of FOLDS stratified folds, models are fitted on the other
+    folds with normalized sample weights and predict the held-out
+    fold. Propensity e = P(T=1 | X) comes from logistic regression (on
+    the raw columns of s) and LightGBM (on X). Outcome models mu0 and
+    mu1 = P(Y=1 | X) are LightGBM classifiers fitted on control and
+    treated loans separately, for each outcome in OUTCOMES.
+
+    Args:
+        s (pd.DataFrame): Sample with T, sample_weight, the outcome
+            columns and the risk-model feature columns.
+        X (pd.DataFrame): Feature matrix from design(s), row-aligned
+            with s.
+
+    Returns:
+        tuple: (folds, e_log, e_gbm, mu):
+            folds (list[tuple[np.ndarray, np.ndarray]]): (train,
+                test) positional indices per fold.
+            e_log (np.ndarray): Out-of-fold logistic propensities.
+            e_gbm (np.ndarray): Out-of-fold LightGBM propensities.
+            mu (dict[str, tuple[np.ndarray, np.ndarray]]): outcome
+                -> (mu0, mu1), out-of-fold outcome probabilities
+                without and with relief.
+    """
     T = s["T"].to_numpy()
     w = R.norm_w(s)
     folds = list(StratifiedKFold(FOLDS, shuffle=True, random_state=SEED).split(X, T))
@@ -128,7 +219,30 @@ def crossfit(s: pd.DataFrame, X: pd.DataFrame):
 
 # ---------------------------------------------------------------- estimators
 def estimates(Y, T, e, mu0, mu1, w) -> list[dict]:
-    """Naive, regression adjustment, IPW and AIPW for ATT and ATE. Returns rows with estimate and 95% CI."""
+    """Estimate the effect of relief by several methods.
+
+    Propensities are clipped to CLIP. For the ATT: naive weighted
+    difference, regression adjustment (mean of Y - mu0 among
+    treated), IPW (controls weighted by odds = e / (1 - e)) and doubly
+    robust AIPW, sum(w (T (Y - mu0) - (1 - T) odds (Y - mu0))) /
+    sum(w T). For the ATE: AIPW, the weighted mean of g1 - g0 (see
+    aipw_scores). Only AIPW rows get standard errors, from the
+    influence function via wse.
+
+    Args:
+        Y (np.ndarray): Binary outcome (0/1 floats).
+        T (np.ndarray): Treatment indicator (1 = relief).
+        e (np.ndarray): Propensity scores, 0-1.
+        mu0 (np.ndarray): Predicted P(Y=1) without relief.
+        mu1 (np.ndarray): Predicted P(Y=1) with relief.
+        w (np.ndarray): Sample weights.
+
+    Returns:
+        list[dict]: One dict per estimator with keys estimand ("ATT"
+            or "ATE"), method, est, se, lo, hi. Effects are
+            differences in proportions (0-1); lo and hi bound a 95%
+            interval; se, lo and hi are NaN where no SE is computed.
+    """
     e = np.clip(e, *CLIP)
     rows = []
     t, c = T == 1, T == 0
@@ -161,6 +275,24 @@ def estimates(Y, T, e, mu0, mu1, w) -> list[dict]:
 
 
 def aipw_scores(Y, T, e, mu0, mu1):
+    """Compute doubly robust (AIPW) potential-outcome scores per loan.
+
+    g1 = mu1 + T (Y - mu1) / e and g0 = mu0 + (1 - T) (Y - mu0) /
+    (1 - e), with e clipped to CLIP. Their weighted means estimate the
+    outcome rate with and without relief; g1 - g0 is a per-loan
+    effect score.
+
+    Args:
+        Y (np.ndarray): Binary outcome (0/1 floats).
+        T (np.ndarray): Treatment indicator (1 = relief).
+        e (np.ndarray): Propensity scores, 0-1.
+        mu0 (np.ndarray): Predicted P(Y=1) without relief.
+        mu1 (np.ndarray): Predicted P(Y=1) with relief.
+
+    Returns:
+        tuple[np.ndarray, np.ndarray]: (g0, g1), scores without and
+            with relief.
+    """
     e = np.clip(e, *CLIP)
     g1 = mu1 + T * (Y - mu1) / e
     g0 = mu0 + (1 - T) * (Y - mu0) / (1 - e)
@@ -168,7 +300,22 @@ def aipw_scores(Y, T, e, mu0, mu1):
 
 
 def smd_table(s: pd.DataFrame, e: np.ndarray, cols: list[str]) -> pd.DataFrame:
-    """Standardized mean differences, treated vs control, before and after ATT weighting."""
+    """Compute standardized mean differences, treated vs control.
+
+    Means use sample_weight; "after" reweights controls by
+    e / (1 - e) (ATT weights, e clipped to CLIP). The denominator is
+    the unweighted pooled SD, sqrt((var_t + var_c) / 2). Non-finite
+    values of each feature are skipped.
+
+    Args:
+        s (pd.DataFrame): Sample with T, sample_weight and cols.
+        e (np.ndarray): Propensity scores, row-aligned with s.
+        cols (list[str]): Features to compare.
+
+    Returns:
+        pd.DataFrame: Columns feature, smd_before, smd_after; one row
+            per feature (NaN if the pooled SD is 0).
+    """
     T = s["T"].to_numpy() == 1
     w = s["sample_weight"].to_numpy(float)
     e = np.clip(e, *CLIP)
@@ -186,7 +333,25 @@ def smd_table(s: pd.DataFrame, e: np.ndarray, cols: list[str]) -> pd.DataFrame:
 
 # ---------------------------------------------------------------- heterogeneity
 def cate_out_of_fold(s, X, folds, y: str) -> dict[str, np.ndarray]:
-    """Out-of-fold predicted effect of relief on outcome y from three learners."""
+    """Predict the effect of relief on each loan, out of fold.
+
+    Fits a T-learner, an X-learner and a causal forest (econml) on the
+    training part of each fold and predicts the held-out part. Only
+    the causal forest uses sample weights.
+
+    Args:
+        s (pd.DataFrame): Sample with T, sample_weight and column y.
+        X (pd.DataFrame): Feature matrix, row-aligned with s.
+        folds (list[tuple[np.ndarray, np.ndarray]]): (train, test)
+            positional indices, e.g. from crossfit.
+        y (str): Outcome column name.
+
+    Returns:
+        dict[str, np.ndarray]: Learner name ("T-learner", "X-learner",
+            "Causal forest") -> predicted effect per loan (change in
+            outcome probability, 0-1 scale; negative = relief lowers
+            it).
+    """
     from econml.dml import CausalForestDML
     from econml.metalearners import TLearner, XLearner
 
@@ -207,7 +372,25 @@ def cate_out_of_fold(s, X, folds, y: str) -> dict[str, np.ndarray]:
 
 
 def by_quintile(pred_effect, gamma, w, n=5) -> pd.DataFrame:
-    """Doubly robust effect within quintiles of predicted effect (1 = largest predicted reduction)."""
+    """Compare predicted effects with doubly robust effects by group.
+
+    Loans are split into n equal-count groups by ascending predicted
+    effect (ties broken by order), so group 1 has the most negative
+    predicted effect: the largest predicted reduction when the
+    outcome is default.
+
+    Args:
+        pred_effect (np.ndarray): Predicted effect per loan.
+        gamma (np.ndarray): Doubly robust effect score per loan
+            (g1 - g0).
+        w (np.ndarray): Sample weights.
+        n (int): Number of groups (5 = quintiles).
+
+    Returns:
+        pd.DataFrame: One row per group with quintile (1..n),
+            predicted (weighted mean predicted effect), dr_effect
+            (weighted mean of gamma) and se; proportions (0-1).
+    """
     q = pd.qcut(pd.Series(pred_effect).rank(method="first"), n, labels=range(1, n + 1)).astype(int).to_numpy()
     rows = []
     for k in range(1, n + 1):
@@ -219,7 +402,22 @@ def by_quintile(pred_effect, gamma, w, n=5) -> pd.DataFrame:
 
 
 def policy_curve(g0, g1, w, score, shares) -> np.ndarray:
-    """Doubly robust outcome rate when the top `share` by score get relief (higher score = treated first)."""
+    """Estimate outcome rates when relief goes to the top scorers.
+
+    For each share q, loans are ranked by descending score and those
+    whose cumulative weight share is at most q are treated; the rate
+    is the weighted mean of g0 + pi (g1 - g0).
+
+    Args:
+        g0 (np.ndarray): AIPW score without relief per loan.
+        g1 (np.ndarray): AIPW score with relief per loan.
+        w (np.ndarray): Sample weights.
+        score (np.ndarray): Ranking score; higher is treated first.
+        shares (Iterable[float]): Weighted shares treated, 0-1.
+
+    Returns:
+        np.ndarray: Estimated outcome rate (0-1) for each share.
+    """
     order = np.argsort(-score, kind="stable")
     cumw = np.cumsum(w[order]) / w.sum()
     vals = []
@@ -232,6 +430,16 @@ def policy_curve(g0, g1, w, score, shares) -> np.ndarray:
 
 # ---------------------------------------------------------------- figure
 def style(ax, title, sub):
+    """Apply the house style, title and subtitle to an axis.
+
+    Args:
+        ax (matplotlib.axes.Axes): Axis to style.
+        title (str): Bold title, left-aligned.
+        sub (str): Grey subtitle drawn just above the plot area.
+
+    Returns:
+        None. Modifies ax in place.
+    """
     ax.set_title(title, loc="left", fontsize=10.5, fontweight="semibold", color=INK, pad=16)
     ax.text(0, 1.015, sub, transform=ax.transAxes, fontsize=8.5, color=INK2, va="bottom")
     ax.grid(axis="y", color=GRID, lw=0.8)
@@ -247,6 +455,29 @@ SHORT = {"Naive difference": "simple gap", "Regression adjustment": "outcome mod
 
 
 def make_figure(s, e, est, quint, curves, shares, current_share, out):
+    """Draw the four-panel relief-effects figure.
+
+    Panels: propensity overlap, ATT by method for default and back on
+    track, doubly robust effect by quintile of predicted benefit, and
+    policy curves.
+
+    Args:
+        s (pd.DataFrame): Sample with T (used for counts and overlap).
+        e (np.ndarray): Propensity scores, row-aligned with s.
+        est (pd.DataFrame): Estimates with outcome, estimand, method,
+            est, lo, hi (proportions) for "Any relief vs none".
+        quint (pd.DataFrame): Output of by_quintile for default
+            (5 rows).
+        curves (dict[str, np.ndarray]): Policy curves keyed "Random",
+            "Riskiest first", "Largest predicted benefit first".
+        shares (np.ndarray): Shares offered relief (0-1) matching the
+            curves.
+        current_share (float): Actual weighted relief rate (0-1).
+        out (Path): Output PNG path.
+
+    Returns:
+        None. Writes the figure to out.
+    """
     plt.rcParams.update({"font.family": "Segoe UI", "font.size": 9, "text.color": INK})
     fig, axes = plt.subplots(2, 2, figsize=(12, 9.6), gridspec_kw={"hspace": 0.62, "wspace": 0.5})
 
@@ -312,6 +543,17 @@ def make_figure(s, e, est, quint, curves, shares, current_share, out):
 
 # ---------------------------------------------------------------- main
 def main() -> int:
+    """Run the Phase 4 relief-effect analysis end to end.
+
+    Args:
+        None.
+
+    Returns:
+        int: Exit code, 0 on success, 1 if the cohort is missing or
+            either group has fewer than 200 loans. Writes
+            docs/relief_effects.md, docs/relief_effects.csv and
+            figures/relief_effects.png, and prints the results.
+    """
     warnings.filterwarnings("ignore")
     try:
         s, cohort = load_sample()

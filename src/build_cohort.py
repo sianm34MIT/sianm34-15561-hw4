@@ -2,7 +2,8 @@
 
 Design (see docs/decisions.md and docs/data_dictionary.md):
   entry (m = 0)   first month delinquency status >= 2 (60+ days late)
-  features        ONLY rows with m <= 0 (origination + status at entry + prior 12 months)
+  features        ONLY rows with m <= 0 (origination, status at entry, prior 12 months;
+                  "ever before" flags use all months before entry)
   outcomes        months 1..24 after entry:
                     default   = zero balance 02/03/09/15, or 180+ days delinquent (status >= 6)
                                 in a month with NO borrower assistance plan (F/R/T) active
@@ -56,16 +57,57 @@ ORIG_COLS = [
 
 
 def _months(a: pd.Series, b: pd.Series) -> pd.Series:
+    """Count whole calendar months from ``b`` to ``a``.
+
+    Args:
+        a (pd.Series): Later dates (datetime64).
+        b (pd.Series): Earlier dates (datetime64), aligned with ``a``.
+
+    Returns:
+        pd.Series: ``a - b`` in months; negative if ``a`` is earlier.
+    """
     return (a.dt.year - b.dt.year) * 12 + (a.dt.month - b.dt.month)
 
 
 def _first_m(mask: pd.Series, m: pd.Series, loan: pd.Series) -> pd.Series:
-    """Per loan, the smallest m where mask is True (NaN if never)."""
+    """Find, per loan, the first month offset where ``mask`` is True.
+
+    Args:
+        mask (pd.Series): Boolean condition per loan-month row.
+        m (pd.Series): Months since entry per row, aligned with
+            ``mask``.
+        loan (pd.Series): Loan ID per row, aligned with ``mask``.
+
+    Returns:
+        pd.Series: Smallest ``m`` per loan, indexed by loan ID; NaN if
+            the condition never holds.
+    """
     return m.where(mask).groupby(loan).min()
 
 
 def build_from_frames(perf: pd.DataFrame, orig: pd.DataFrame, vintage: int, weight: float = 1.0) -> pd.DataFrame:
-    """Build cohort rows for one vintage from typed perf and orig frames."""
+    """Build cohort rows for one vintage from typed perf and orig frames.
+
+    Keeps loans that ever reach 60+ days late (status >= 2, or "RA").
+    Entry (m = 0) is the first such month. Features use m <= 0 only;
+    outcomes use months 1..HORIZON; treatment is a relief start in
+    TREAT_WINDOW. Loans terminated at entry or with zero balance code
+    96 in months 1..HORIZON are dropped.
+
+    Args:
+        perf (pd.DataFrame): Typed performance records (``period`` as
+            datetime, codes as strings) with at least PERF_COLS.
+        orig (pd.DataFrame): Typed origination records, one row per
+            ``loan_id``.
+        vintage (int): Origination year stored in ``vintage``.
+        weight (float): Real loans each sampled loan stands for,
+            stored in ``sample_weight``.
+
+    Returns:
+        pd.DataFrame: One row per kept loan with ``loan_id``, entry
+            features, outcome months and flags, treatment flags,
+            landmark outcomes and origination fields.
+    """
     p = perf.copy()
     p["dq"] = pd.to_numeric(p["delinquency_status"], errors="coerce")
     p.loc[p["delinquency_status"].eq("RA"), "dq"] = 99
@@ -144,6 +186,18 @@ def build_from_frames(perf: pd.DataFrame, orig: pd.DataFrame, vintage: int, weig
     o["followup_complete"] = o["last_m"].ge(HORIZON) | o["m_exit"].notna()
 
     def before_other(a, *others):
+        """Flag loans whose event ``a`` happens no later than the others.
+
+        Args:
+            a (str): Column of ``o`` holding the event month.
+            *others (str): Columns of ``o`` holding competing event
+                months.
+
+        Returns:
+            pd.Series: Boolean per loan; True if ``a`` is observed and
+                each other event is missing or not earlier (ties go
+                to ``a``).
+        """
         ok = o[a].notna()
         for b in others:
             ok &= o[b].isna() | (o[a] <= o[b])
@@ -191,6 +245,18 @@ def build_from_frames(perf: pd.DataFrame, orig: pd.DataFrame, vintage: int, weig
 
 
 def build_vintage(year: int) -> pd.DataFrame:
+    """Build cohort rows for one vintage from the cached Parquet files.
+
+    The sample weight is the vintage's true loan count (from
+    docs/vintage_loan_counts.csv) divided by the number of distinct
+    loans in the origination sample.
+
+    Args:
+        year (int): Origination year (vintage).
+
+    Returns:
+        pd.DataFrame: Cohort rows as returned by ``build_from_frames``.
+    """
     counts = pd.read_csv(REPO / "docs" / "vintage_loan_counts.csv", index_col="vintage")["loan_count"]
     perf = read_typed(year, "perf", PERF_COLS)
     orig = read_typed(year, "orig", ORIG_COLS)
@@ -199,6 +265,18 @@ def build_vintage(year: int) -> pd.DataFrame:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Build the cohort for the given vintages and write it to Parquet.
+
+    Vintages that fail to load are skipped with a message on stderr.
+    Writes <cache>/cohort.parquet.
+
+    Args:
+        argv (list[str] | None): Vintage years as strings; None reads
+            ``sys.argv``.
+
+    Returns:
+        int: Exit code, 0 on success, 1 if no vintage was loaded.
+    """
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("years", nargs="+", type=int)
     args = ap.parse_args(argv)

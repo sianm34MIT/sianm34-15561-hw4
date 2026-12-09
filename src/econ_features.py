@@ -31,16 +31,41 @@ ECON_FEATURES = ["hpi_change_since_orig", "mtm_ltv", "hpi_change_12m", "unemp_ra
 
 
 def _month(s: pd.Series) -> pd.Series:
+    """Convert dates to monthly periods.
+
+    Args:
+        s (pd.Series): Dates or date-like values.
+
+    Returns:
+        pd.Series: Monthly periods (freq "M"), same index as s.
+    """
     return pd.to_datetime(s).dt.to_period("M")
 
 
 def load_panels(read=E.read_series):
-    """Return (hpi_quarter, hpi_known, unemp_known, rate_known).
+    """Build lagged lookup tables of the FRED series.
 
-    hpi_quarter   state x quarter-start month -> index for that quarter (no lag; used for origination)
-    hpi_known     state x month -> latest index published by that month
-    unemp_known   state x month -> latest unemployment rate published by that month
-    rate_known    month -> mortgage rate known in that month
+    States whose series is missing (e.g. Puerto Rico's house price
+    index) are left out, so their features become NaN.
+
+    Args:
+        read (Callable[[str], pd.Series]): Reader returning a series
+            indexed by date for a FRED ID; tests pass a fake.
+
+    Returns:
+        tuple: (hpi_quarter, hpi_known, unemp_known, rate_known):
+            hpi_quarter (dict[str, pd.Series]): state -> index by
+                quarter-start month, no lag (used for origination).
+            hpi_known (dict[str, pd.Series]): state -> index keyed by
+                first month it is usable (quarter start + 5 months);
+                look up as-of.
+            unemp_known (dict[str, pd.Series]): state -> unemployment
+                rate (%) keyed by month usable (data month + 2).
+            rate_known (pd.Series): monthly mean 30-year rate (%)
+                keyed by the following month.
+
+    Raises:
+        econ_data.EconDataError: If the MORTGAGE30US file is missing.
     """
     hq, hk, uk = {}, {}, {}
     for st in E.STATES:
@@ -66,7 +91,21 @@ def load_panels(read=E.read_series):
 
 
 def _lookup(table: dict, states: pd.Series, months: pd.Series, asof: bool) -> np.ndarray:
-    """Value of table[state] at month (as-of: latest value at or before the month)."""
+    """Look up each row's state series at its month.
+
+    Args:
+        table (dict): State code -> pd.Series indexed by monthly
+            Period.
+        states (pd.Series): State code per row.
+        months (pd.Series): Monthly Period per row, positionally
+            aligned with states.
+        asof (bool): If True, take the latest value at or before the
+            month; if False, require an exact month match.
+
+    Returns:
+        np.ndarray: Float array of len(states); NaN where the state is
+            not in table or no value matches.
+    """
     out = np.full(len(states), np.nan)
     st_arr, m_arr = states.to_numpy(), months
     for st, ser in table.items():
@@ -84,7 +123,27 @@ def _lookup(table: dict, states: pd.Series, months: pd.Series, asof: bool) -> np
 
 
 def add_econ_features(c: pd.DataFrame, panels=None) -> pd.DataFrame:
-    """Add ECON_FEATURES to a cohort with property_state, entry_period, first_payment_date and loan fields."""
+    """Add the ECON_FEATURES columns to a cohort, as known at entry.
+
+    Origination month is taken as two months before the first payment.
+    House price changes are proportions (0.10 = +10%); mtm_ltv is in
+    percent; unemp_rate is in percent and unemp_change_12m and
+    rate_incentive in percentage points. Unknown states get NaN.
+
+    Args:
+        c (pd.DataFrame): Cohort with property_state, entry_period,
+            first_payment_date, orig_upb, orig_ltv (%), current_upb
+            and current_rate (%).
+        panels (tuple | None): Output of load_panels; None loads it
+            from the saved FRED files.
+
+    Returns:
+        pd.DataFrame: A copy of c with the six feature columns added.
+
+    Raises:
+        econ_data.EconDataError: If panels is None and the mortgage
+            rate file is missing.
+    """
     hq, hk, uk, rate = panels or load_panels()
     c = c.copy()
     st = c["property_state"].astype("string").fillna("")

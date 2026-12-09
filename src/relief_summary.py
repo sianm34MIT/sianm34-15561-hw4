@@ -46,13 +46,35 @@ DISASTER_WINDOW = ("2017-08-01", "2018-03-01")
 
 
 def disaster_case(d: pd.DataFrame) -> pd.Series:
-    """True for loans that first went 60+ days late in a 2017 hurricane state during the disaster window."""
+    """Flag loans that went 60+ days late in a 2017 hurricane area.
+
+    Args:
+        d (pd.DataFrame): Loans with entry_period (datetime) and
+            property_state.
+
+    Returns:
+        pd.Series: True where the state is in DISASTER_STATES and
+            entry_period is within DISASTER_WINDOW (both ends
+            inclusive); missing state counts as False.
+    """
     return (d["entry_period"].between(*pd.to_datetime(DISASTER_WINDOW))
             & d["property_state"].astype("string").isin(DISASTER_STATES).fillna(False)).astype(bool)
 
 
 def relief_sample(c: pd.DataFrame, exclude_disaster: bool = True) -> pd.DataFrame:
-    """Relief-analysis sample: entered 60+ days late in ERA, no earlier relief, still active at month 3."""
+    """Select the relief-analysis (landmark) sample.
+
+    Keeps loans that entered 60+ days late in ERA, had no relief
+    before entry, and were still active and not in default at month 3.
+
+    Args:
+        c (pd.DataFrame): Cohort from models_risk.load_cohort.
+        exclude_disaster (bool): Drop 2017 hurricane cases (see
+            disaster_case).
+
+    Returns:
+        pd.DataFrame: Copy of the selected rows.
+    """
     keep = c["entry_year"].between(*ERA) & c["active_at_landmark"].astype(bool) & ~c["relief_prior"].astype(bool)
     if exclude_disaster:
         keep &= ~disaster_case(c)
@@ -60,7 +82,16 @@ def relief_sample(c: pd.DataFrame, exclude_disaster: bool = True) -> pd.DataFram
 
 
 def relief_group(d: pd.DataFrame) -> pd.Series:
-    g = pd.Series("none", index=d.index)
+    """Assign each loan the relief that started in months 0-3.
+
+    Args:
+        d (pd.DataFrame): Loans with treated and treat_plan_type.
+
+    Returns:
+        pd.Series: GROUPS key per loan: the plan type "F", "R" or "T"
+            when set, else "other" if treated, else "none".
+    """
+    g =pd.Series("none", index=d.index)
     g[d["treated"].astype(bool)] = "other"
     plan = d["treat_plan_type"].astype("string")
     g[plan.isin(["F", "R", "T"]).fillna(False).to_numpy()] = plan[plan.isin(["F", "R", "T"]).fillna(False)]
@@ -68,11 +99,33 @@ def relief_group(d: pd.DataFrame) -> pd.Series:
 
 
 def wrate(d: pd.DataFrame, col: str) -> float:
+    """Compute the sample-weighted mean of an outcome column.
+
+    Args:
+        d (pd.DataFrame): Loans with col and sample_weight.
+        col (str): 0/1 outcome column.
+
+    Returns:
+        float: Weighted rate, 0-1; NaN if d is empty.
+    """
     return float(np.average(d[col].astype(float), weights=d["sample_weight"])) if len(d) else np.nan
 
 
 def same_risk_control_rate(treated: pd.DataFrame, control: pd.DataFrame, col: str) -> float:
-    """Control outcome rate re-weighted to the treated group's mix of risk bands."""
+    """Re-weight the control outcome rate to the treated risk mix.
+
+    Args:
+        treated (pd.DataFrame): Relief loans with band and
+            sample_weight.
+        control (pd.DataFrame): No-relief loans with band,
+            sample_weight and col.
+        col (str): 0/1 outcome column.
+
+    Returns:
+        float: Sum over bands of the treated weight share times the
+            control's weighted rate in that band. Bands with no
+            control loans add nothing.
+    """
     mix = treated.groupby("band")["sample_weight"].sum()
     mix = mix / mix.sum()
     rates = control.groupby("band").apply(lambda b: wrate(b, col), include_groups=False)
@@ -80,6 +133,20 @@ def same_risk_control_rate(treated: pd.DataFrame, control: pd.DataFrame, col: st
 
 
 def main() -> int:
+    """Build the relief first-look tables and write them.
+
+    Fits a risk score on entries up to SCORE_TRAIN_MAX, cuts the
+    sample into N_BANDS equal-count risk bands, and compares raw and
+    same-risk outcome rates per relief group.
+
+    Args:
+        None.
+
+    Returns:
+        int: Exit code: 0 on success, 1 if the cohort is missing or
+            lacks treat_plan_type. Writes docs/relief_summary.csv and
+            docs/relief_summary.md.
+    """
     warnings.filterwarnings("ignore")
     try:
         c = R.load_cohort()

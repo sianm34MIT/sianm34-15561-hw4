@@ -82,11 +82,31 @@ class Schema:
     dtypes: dict[str, str]
 
     def __len__(self) -> int:
+        """Return the number of fields in the file layout.
+
+        Args:
+            None.
+
+        Returns:
+            int: Number of columns in ``names``.
+        """
         return len(self.names)
 
 
 def raw_dir() -> Path:
-    """Folder holding the downloaded zips: $SFLLD_RAW_DIR, else data/raw/."""
+    """Return the folder holding the downloaded sample zips.
+
+    Uses ``$SFLLD_RAW_DIR`` if set, else ``data/raw/`` in the repo.
+
+    Args:
+        None.
+
+    Returns:
+        Path: Existing directory expected to hold sample_YYYY.zip.
+
+    Raises:
+        SFLLoadError: If the folder does not exist.
+    """
     env = os.environ.get("SFLLD_RAW_DIR")
     path = Path(env) if env else REPO_ROOT / "data" / "raw"
     if not path.is_dir():
@@ -98,7 +118,23 @@ def raw_dir() -> Path:
 
 
 def load_schema(file_type: str, schema_path: Path | str = SCHEMA_PATH) -> Schema:
-    """Read and validate the schema for ``file_type`` ("orig" or "perf")."""
+    """Read and validate the column layout for one file type.
+
+    Checks that positions run 1..n without gaps, names are non-blank
+    and unique, and dtypes are in ``VALID_DTYPES``.
+
+    Args:
+        file_type (str): "orig" or "perf".
+        schema_path (Path | str): Path to schema.csv; defaults to
+            ``docs/sfl_file_layout/schema.csv``.
+
+    Returns:
+        Schema: Column names in file order and their dtypes.
+
+    Raises:
+        ValueError: If ``file_type`` is not "orig" or "perf".
+        SchemaError: If schema.csv is missing or malformed.
+    """
     if file_type not in VALID_FILE_TYPES:
         raise ValueError(f"file_type must be one of {VALID_FILE_TYPES}, got {file_type!r}")
     schema_path = Path(schema_path)
@@ -136,7 +172,21 @@ def load_schema(file_type: str, schema_path: Path | str = SCHEMA_PATH) -> Schema
 
 
 def _open_text(path: Path, member: str | None) -> io.TextIOBase:
-    """Open a plain text file, or one member of a zip, as text."""
+    """Open a plain text file, or one member of a zip, as Latin-1 text.
+
+    Args:
+        path (Path): Text file, or a ``.zip`` archive.
+        member (str | None): File name inside the zip; required for
+            zips, ignored otherwise.
+
+    Returns:
+        io.TextIOBase: Open text handle; the caller must close it.
+
+    Raises:
+        FileNotFoundError: If ``path`` does not exist.
+        SFLLoadError: If ``path`` is a zip and ``member`` is None or
+            not in the archive.
+    """
     if not path.exists():
         raise FileNotFoundError(f"Data file not found: {path}")
     if path.suffix.lower() != ".zip":
@@ -152,7 +202,26 @@ def _open_text(path: Path, member: str | None) -> io.TextIOBase:
 
 
 def check_field_count(path: Path | str, schema: Schema, member: str | None = None, n_lines: int = 1000) -> None:
-    """Fail fast if the first ``n_lines`` don't have exactly ``len(schema)`` fields."""
+    """Check that early lines have exactly ``len(schema)`` fields.
+
+    Counts "|"-separated fields on the first ``n_lines`` lines,
+    skipping blank lines.
+
+    Args:
+        path (Path | str): Text file or zip archive to check.
+        schema (Schema): Expected layout.
+        member (str | None): File name inside the zip, if ``path`` is
+            a zip.
+        n_lines (int): Number of lines to inspect.
+
+    Returns:
+        None. Raises if the layout does not match.
+
+    Raises:
+        SFLLoadError: If the inspected lines are all empty.
+        LayoutMismatchError: If any inspected line has a different
+            field count than the schema.
+    """
     path = Path(path)
     counts: dict[int, int] = {}
     with _open_text(path, member) as fh:
@@ -175,7 +244,19 @@ def check_field_count(path: Path | str, schema: Schema, member: str | None = Non
 
 
 def recode_sentinels(df: pd.DataFrame, sentinels: dict[str, tuple[str, ...]] = SENTINELS) -> pd.DataFrame:
-    """Replace missing-value codes with NaN (on string columns, before type conversion)."""
+    """Replace missing-value codes with NaN and log how many were hit.
+
+    Must run on string columns, before type conversion. Columns not in
+    ``df`` are skipped. Modifies ``df`` in place.
+
+    Args:
+        df (pd.DataFrame): Frame with raw string columns.
+        sentinels (dict[str, tuple[str, ...]]): Column name to the
+            string codes that mean "not available".
+
+    Returns:
+        pd.DataFrame: The same frame, with codes set to NaN.
+    """
     for col, codes in sentinels.items():
         if col in df.columns:
             hits = df[col].isin(codes)
@@ -186,7 +267,20 @@ def recode_sentinels(df: pd.DataFrame, sentinels: dict[str, tuple[str, ...]] = S
 
 
 def _convert_types(df: pd.DataFrame, schema: Schema) -> pd.DataFrame:
-    """Convert string columns to schema dtypes; unparseable values become NaN and are logged."""
+    """Convert string columns to their schema dtypes.
+
+    "yyyymm" becomes datetime (first of month); "int" becomes nullable
+    Int64, or stays float if any value is fractional; "float" becomes
+    float; "str" is left as is. Unparseable values become NaN and are
+    logged as a warning. Modifies ``df`` in place.
+
+    Args:
+        df (pd.DataFrame): Frame whose columns are all in ``schema``.
+        schema (Schema): Layout giving each column's dtype.
+
+    Returns:
+        pd.DataFrame: The same frame with converted columns.
+    """
     for col in df.columns:
         dtype = schema.dtypes[col]
         if dtype == "str":
@@ -214,11 +308,29 @@ def read_sfl(
     nrows: int | None = None,
     schema: Schema | None = None,
 ) -> pd.DataFrame:
-    """Read one SFLLD origination or performance file into a typed DataFrame.
+    """Read one SFLLD origination or performance file into a typed frame.
 
-    Steps: check field count against the schema, read all fields as strings,
-    strip whitespace, turn blanks and missing-value codes into NaN, then
-    convert types. Raises SFLLoadError subclasses with fix-it messages.
+    Steps: check field count against the schema, read all fields as
+    strings, strip whitespace, turn blanks and missing-value codes into
+    NaN, then convert types.
+
+    Args:
+        path (Path | str): Text file or zip archive.
+        file_type (str): "orig" or "perf".
+        member (str | None): File name inside the zip, if ``path`` is
+            a zip.
+        usecols (list[str] | None): Project column names to keep; None
+            keeps all.
+        nrows (int | None): Maximum rows to read; None reads all.
+        schema (Schema | None): Layout to use; None loads it for
+            ``file_type`` from schema.csv.
+
+    Returns:
+        pd.DataFrame: One row per record, typed per the schema.
+
+    Raises:
+        SFLLoadError: If ``usecols`` names unknown columns, or (via
+            subclasses) the schema or file layout is bad.
     """
     path = Path(path)
     schema = schema or load_schema(file_type)
@@ -249,7 +361,23 @@ def read_sfl(
 
 
 def read_sample_year(year: int, file_type: str, **kwargs) -> pd.DataFrame:
-    """Read ``sample_orig_YYYY.txt`` or ``sample_perf_YYYY.txt`` from ``sample_YYYY.zip`` in raw_dir()."""
+    """Read one vintage's sample file from its zip in ``raw_dir()``.
+
+    Reads ``sample_<file_type>_<year>.txt`` from ``sample_<year>.zip``.
+
+    Args:
+        year (int): Origination year (vintage), e.g. 2019.
+        file_type (str): "orig" or "perf".
+        **kwargs (Any): Passed to ``read_sfl`` (``usecols``,
+            ``nrows``, ``schema``).
+
+    Returns:
+        pd.DataFrame: Typed frame as returned by ``read_sfl``.
+
+    Raises:
+        ValueError: If ``file_type`` is not "orig" or "perf".
+        SFLLoadError: If the raw folder, zip member or layout is bad.
+    """
     if file_type not in VALID_FILE_TYPES:
         raise ValueError(f"file_type must be one of {VALID_FILE_TYPES}, got {file_type!r}")
     zpath = raw_dir() / f"sample_{year}.zip"
@@ -257,7 +385,23 @@ def read_sample_year(year: int, file_type: str, **kwargs) -> pd.DataFrame:
 
 
 def validate_perf(df: pd.DataFrame, loan_col: str = "loan_id", period_col: str = "period", status_col: str = "delinquency_status") -> dict[str, int]:
-    """Sanity checks on a performance frame. Returns counts of problems found (0 = clean)."""
+    """Count basic data problems in a performance frame.
+
+    Checks are skipped when their columns are absent. Nonzero counts
+    are logged as warnings.
+
+    Args:
+        df (pd.DataFrame): Performance records.
+        loan_col (str): Loan identifier column.
+        period_col (str): Reporting month column.
+        status_col (str): Delinquency status column.
+
+    Returns:
+        dict[str, int]: Problem name to count (0 = clean):
+            "duplicate_loan_months", "missing_period" and
+            "invalid_delinquency_status" (non-missing values not
+            matching digits, "RA" or "XX").
+    """
     report: dict[str, int] = {}
     if {loan_col, period_col} <= set(df.columns):
         report["duplicate_loan_months"] = int(df.duplicated([loan_col, period_col]).sum())

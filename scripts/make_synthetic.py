@@ -110,14 +110,43 @@ ZB_DEFAULT = [2, 3, 4, 5]                                      # 02, 03, 09, 15
 
 
 def sigmoid(x):
+    """Apply the logistic function elementwise.
+
+    Args:
+        x (float | np.ndarray): Log-odds.
+
+    Returns:
+        float | np.ndarray: 1 / (1 + exp(-x)), in (0, 1), same shape
+        as x.
+    """
     return 1.0 / (1.0 + np.exp(-x))
 
 
 def month_index(year, month, base_year):
+    """Convert calendar year and month to a month index.
+
+    Args:
+        year (int | np.ndarray): Calendar year(s).
+        month (int | np.ndarray): Calendar month(s), 1-12.
+        base_year (int): Year whose January is month index 0.
+
+    Returns:
+        np.ndarray: Months since January of base_year (0-d array for
+        scalar inputs).
+    """
     return (np.asarray(year) - base_year) * 12 + np.asarray(month) - 1
 
 
 def schema_names(file_type: str) -> list[str]:
+    """Read the field names of one file type from schema.csv.
+
+    Args:
+        file_type (str): Value of the schema's "file" column, "orig"
+            or "perf".
+
+    Returns:
+        list[str]: Field names sorted by their "position" column.
+    """
     s = pd.read_csv(SCHEMA, dtype=str)
     s = s[s["file"] == file_type].assign(position=lambda d: d["position"].astype(int)).sort_values("position")
     return s["name"].tolist()
@@ -125,6 +154,21 @@ def schema_names(file_type: str) -> list[str]:
 
 # ---------------------------------------------------------------- economic background (public FRED series)
 def _monthly(path: Path, months: pd.PeriodIndex) -> np.ndarray | None:
+    """Load a FRED CSV as a monthly series aligned to `months`.
+
+    Values in the same month are averaged (e.g. weekly mortgage
+    rates); gaps are forward-filled, and months before the first
+    observation are back-filled.
+
+    Args:
+        path (Path): FRED CSV with "date" and "value" columns;
+            non-numeric values are treated as missing.
+        months (pd.PeriodIndex): Monthly periods to return values for.
+
+    Returns:
+        np.ndarray | None: Float array of length len(months), or None
+        if the file does not exist.
+    """
     if not path.exists():
         return None
     df = pd.read_csv(path)
@@ -135,7 +179,25 @@ def _monthly(path: Path, months: pd.PeriodIndex) -> np.ndarray | None:
 
 
 def load_econ(states: list[str], months: pd.PeriodIndex):
-    """(hpi[state, month], unemployment[state, month], mortgage_rate[month]); missing series -> flat defaults."""
+    """Load state house prices, unemployment and the mortgage rate.
+
+    Reads {ST}STHPI.csv, {ST}UR.csv and MORTGAGE30US.csv from
+    data/external/. A missing file gives a flat default series: house
+    price index 1.0, unemployment 5.5, mortgage rate 6.0.
+
+    Args:
+        states (list[str]): Two-letter state codes; row order of the
+            state arrays.
+        months (pd.PeriodIndex): Monthly periods; column j is month
+            index j.
+
+    Returns:
+        tuple: (hpi, ur, rate), where hpi (np.ndarray) is the house
+        price index, shape (len(states), len(months)); ur
+        (np.ndarray) is the unemployment rate in percent, same shape;
+        and rate (np.ndarray) is the 30-year mortgage rate in percent,
+        shape (len(months),).
+    """
     hpi = np.ones((len(states), len(months)))
     ur = np.full((len(states), len(months)), 5.5)
     for i, st in enumerate(states):
@@ -153,6 +215,34 @@ def load_econ(states: list[str], months: pd.PeriodIndex):
 
 # ---------------------------------------------------------------- origination
 def make_orig(rng, years, n_per_year, base_year, end_t, mkt_rate, n_states):
+    """Draw synthetic loans and their origination-file fields.
+
+    Each vintage year gets n_per_year loans with a first payment month
+    in that year. Borrower and loan traits, the observed risk score,
+    frailty and risk_pct follow the module docstring; risk_pct ranks
+    the observed score across all loans of all vintages.
+
+    Args:
+        rng (np.random.Generator): Random number source.
+        years (list[int]): Vintage years, sorted and unique.
+        n_per_year (int): Loans per vintage year.
+        base_year (int): Year whose January is month index 0.
+        end_t (int): Last month index; first payment months are capped
+            at it.
+        mkt_rate (np.ndarray): Monthly 30-year mortgage rate in
+            percent, indexed by month index.
+        n_states (int): Number of states; must equal
+            len(STATE_WEIGHTS).
+
+    Returns:
+        tuple: (orig, loans), where orig (dict) maps each orig-file
+        field name to a length-n array of strings (None for blank),
+        with planted missing-value codes; and loans (dict) maps
+        vintage, fpd_t, orig_t (month indexes), fico, ltv, dti, term,
+        upb, rate, state (index into STATE_WEIGHTS), frailty, z0
+        (observed score + frailty), risk_pct (0-1), mi, loan_id and
+        servicer to length-n arrays of the true, sentinel-free values.
+    """
     n = len(years) * n_per_year
     vintage = np.repeat(np.asarray(years), n_per_year)
     fpd_month = rng.integers(1, 13, n)
@@ -185,6 +275,18 @@ def make_orig(rng, years, n_per_year, base_year, end_t, mkt_rate, n_states):
 
     # ---- the orig file (strings with planted missing-value codes)
     def with_sentinel(values, code, p):
+        """Replace random entries with a missing-value code.
+
+        Args:
+            values (np.ndarray): Length-n field values.
+            code (str): Missing-value code to plant, e.g. "9999".
+            p (float | np.ndarray): Probability of planting the code,
+                overall or per loan.
+
+        Returns:
+            np.ndarray: Object-dtype copy of values with the code
+            planted.
+        """
         out = values.astype(object)
         out[rng.random(n) < p] = code
         return out
@@ -245,6 +347,36 @@ def make_orig(rng, years, n_per_year, base_year, end_t, mkt_rate, n_states):
 
 # ---------------------------------------------------------------- monthly performance simulation
 def simulate(rng, L, base_year, end_t, hpi, ur, mkt_rate):
+    """Simulate monthly performance of every loan.
+
+    Runs month by month from the earliest first payment month to
+    end_t, applying the planted miss, roll, cure, default-exit, relief
+    and prepayment rules of the module docstring. Each loan has a row
+    from its first payment month through its zero-balance month (or
+    end_t); nothing happens in the first month (age 0).
+
+    Args:
+        rng (np.random.Generator): Random number source.
+        L (dict): Loan arrays from make_orig (its second return value).
+        base_year (int): Year whose January is month index 0.
+        end_t (int): Last month index to simulate.
+        hpi (np.ndarray): House price index, shape (states, months).
+        ur (np.ndarray): Unemployment rate in percent, shape (states,
+            months).
+        mkt_rate (np.ndarray): 30-year mortgage rate in percent per
+            month index.
+
+    Returns:
+        dict: Loan-month arrays sorted by loan then month: i (loan
+        index into L), t (month index), upb, dq (months late; 99 =
+        REO acquisition, written as RA), age, rem (months remaining),
+        mod (0 none, 1 modified this month, 2 earlier), zb (index into
+        ZB_CODES, 0 = none), rate (percent), nib (non-interest-bearing
+        UPB), deferral (0/1/2 like mod), eltv (mark-to-market LTV,
+        NaN before 2017), removal (UPB at exit, else NaN), plan (0
+        none, 1 F, 2 R, 3 T), cum_mod and mod_cost (modification
+        costs; mod_cost is NaN except in the modification month).
+    """
     n = len(L["fpd_t"])
     t_plan = month_index(*PLAN_START, base_year)
     t_mod = month_index(*MOD_START, base_year)
@@ -418,12 +550,31 @@ def simulate(rng, L, base_year, end_t, hpi, ur, mkt_rate):
 
 # ---------------------------------------------------------------- writing
 def _take(labels: list[str], codes: np.ndarray) -> pa.Array:
-    """String array from integer codes; code 0 (or labels[code] == '') becomes null."""
+    """Map integer codes to an Arrow string array of labels.
+
+    Args:
+        labels (list[str]): Label for each code; "" means null.
+        codes (np.ndarray): Integer indexes into labels.
+
+    Returns:
+        pa.Array: labels[code] for each code, null where the label is
+        "" (code 0 for every caller).
+    """
     lab = pa.array([x if x else None for x in labels], pa.string())
     return pc.take(lab, pa.array(codes, pa.int32()))
 
 
 def _num(values: np.ndarray, decimals: int | None = 2) -> pa.Array:
+    """Convert numbers to an Arrow float64 array, NaN becoming null.
+
+    Args:
+        values (np.ndarray): Values to convert.
+        decimals (int | None): Decimal places to round to; None skips
+            rounding.
+
+    Returns:
+        pa.Array: Float64 array with nulls where values are NaN.
+    """
     v = np.asarray(values, float)
     if decimals is not None:
         v = np.round(v, decimals)
@@ -431,6 +582,25 @@ def _num(values: np.ndarray, decimals: int | None = 2) -> pa.Array:
 
 
 def perf_table(rng, R, L, base_year, names) -> pa.Table:
+    """Build the performance-file table from simulated loan-months.
+
+    Fills the loss fields (proceeds, expenses, MI recoveries, actual
+    loss) for default exits, plants ELTV 999 codes and random disaster
+    flags, and converts codes to the SFLLD string values.
+
+    Args:
+        rng (np.random.Generator): Random number source.
+        R (dict): Loan-month arrays from simulate.
+        L (dict): Loan arrays from make_orig.
+        base_year (int): Year whose January is month index 0.
+        names (list[str]): Perf field names in file order.
+
+    Returns:
+        pa.Table: One row per loan-month, columns in `names` order.
+
+    Raises:
+        RuntimeError: If the built columns differ from `names`.
+    """
     k = len(R["i"])
     i, t, zb, dq = R["i"], R["t"], R["zb"], R["dq"]
     yyyymm = (base_year + t // 12) * 100 + t % 12 + 1
@@ -498,13 +668,41 @@ def perf_table(rng, R, L, base_year, names) -> pa.Table:
 
 
 def _csv_bytes(table: pa.Table) -> bytes:
+    """Serialize a table as headerless, unquoted pipe-delimited text.
+
+    Args:
+        table (pa.Table): Table to write.
+
+    Returns:
+        bytes: The CSV text, nulls as empty fields.
+    """
     buf = pa.BufferOutputStream()
     pacsv.write_csv(table, buf, pacsv.WriteOptions(include_header=False, delimiter="|", quoting_style="none"))
     return buf.getvalue().to_pybytes()
 
 
 def generate(out: Path, years: list[int], n_per_year: int = 2000, seed: int = 561, verbose: bool = True) -> list[Path]:
-    """Write sample_YYYY.zip files for `years` into `out`; return their paths."""
+    """Write synthetic sample_YYYY.zip files for `years` into `out`.
+
+    Creates `out` if needed, simulates all vintages together (month
+    index 0 = January of min(years) - 2), and writes each zip through
+    a .tmp file that then replaces any existing zip. Prints progress
+    if verbose.
+
+    Args:
+        out (Path): Output folder.
+        years (list[int]): Vintage years; duplicates are dropped.
+        n_per_year (int): Loans per vintage year.
+        seed (int): Random seed; same inputs give the same files.
+        verbose (bool): Print progress to stdout.
+
+    Returns:
+        list[Path]: Paths of the written zips, in ascending year order.
+
+    Raises:
+        RuntimeError: If the orig or perf columns do not match
+            schema.csv.
+    """
     years = sorted(set(years))
     out.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(seed)
@@ -543,6 +741,16 @@ def generate(out: Path, years: list[int], n_per_year: int = 2000, seed: int = 56
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Parse command-line options and generate the synthetic zips.
+
+    Args:
+        argv (list[str] | None): Command-line arguments; None uses
+            sys.argv[1:].
+
+    Returns:
+        int: Exit status 0. Years outside 1999-2026 make argparse
+        exit with status 2 instead.
+    """
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", required=True, type=Path, help="folder for the sample_YYYY.zip files")
     ap.add_argument("--years", nargs="+", type=int, default=list(range(2003, 2025)))

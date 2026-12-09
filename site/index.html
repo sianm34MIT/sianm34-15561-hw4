@@ -86,10 +86,10 @@
     </div>
     <div class="panel"><h3>How good is the model at spotting who needs help?</h3>
       <p class="note">If the team can only reach out to the riskiest 1 in 5 customers who just fell behind, what share of future defaults do they reach? (Customers who fell behind in 2017-2019, scored by models trained on earlier years.)</p>
-      <div class="hbars" role="img" aria-label="Share of future defaults reached: 20% picking at random, 21% with the usual lender rule, 34% with the model">
+      <div class="hbars" role="img" aria-label="Share of future defaults reached: 20% picking at random, 21% with the usual lender rule, 33% with the model">
         <div class="hbar"><span class="name">Pick at random<small>a coin flip</small></span><span class="track"><span class="fill" style="--w:20%;--c:#D9D9D9"></span></span><span class="val">20%</span></div>
         <div class="hbar"><span class="name">Usual lender rule<small>credit score + loan-to-value</small></span><span class="track"><span class="fill" style="--w:21%;--c:var(--series-3)"></span></span><span class="val">21%</span></div>
-        <div class="hbar"><span class="name">Machine-learning model<small>+ house prices, jobs, rates</small></span><span class="track"><span class="fill" style="--w:34%;--c:var(--red)"></span></span><span class="val">34%</span></div>
+        <div class="hbar"><span class="name">Machine-learning model<small>logistic regression + house prices, jobs, rates</small></span><span class="track"><span class="fill" style="--w:33%;--c:var(--red)"></span></span><span class="val">33%</span></div>
       </div>
       <p><b>The model is modest but useful:</b> it reaches about 1.7 times as many future defaulters as picking at random, while the usual rule does no better than a coin flip.</p>
     </div>
@@ -197,7 +197,7 @@
     <p>Each era is scored by models trained only on earlier years. Rates and metrics are weighted to true loan counts.</p></div>
   <div class="kpis">
     <div class="kpi"><span class="label">Best ranking, 2017-2019</span><span class="value">0.65</span><span class="sub">ROC-AUC, logistic regression (rule: 0.48)</span></div>
-    <div class="kpi"><span class="label">Defaults caught, riskiest 20%</span><span class="value">34%</span><span class="sub">2017-2019, LightGBM (rule: 21%)</span></div>
+    <div class="kpi"><span class="label">Defaults caught, riskiest 20%</span><span class="value">33%</span><span class="sub">2017-2019, logistic regression (rule: 21%)</span></div>
     <div class="kpi"><span class="label">Underwater borrowers</span><span class="value">2&times;</span><span class="sub">default rate, 65% vs 34% (2014-2019)</span></div>
     <div class="kpi"><span class="label">Best ranking, 2020 onward</span><span class="value">0.56</span><span class="sub">ROC-AUC, close to a coin flip</span></div>
   </div>
@@ -272,7 +272,19 @@
 
 <section class="view" id="models">
   <div class="qhead"><span class="eyebrow">7 · Models</span>
-    <h2>Simplest first: every model has to beat a rule a servicer could run in a spreadsheet</h2></div>
+    <h2>We chose logistic regression over gradient-boosted trees: just as accurate, and far easier for JPMorgan Chase to explain and govern</h2>
+    <p>Every candidate had to beat a rule a servicer could run in a spreadsheet. Three choices matter for the proposal. Each was settled by results on later years the models never saw (2017-2019), not by preference.</p></div>
+  <div class="tablebox">
+  <table>
+    <thead><tr><th>Decision</th><th>Chosen</th><th>Main alternative</th><th>Evidence (2017-2019, out of time)</th><th>Trade-off</th></tr></thead>
+    <tbody>
+      <tr><td><b>Who is most likely to default?</b></td><td><b>Logistic regression</b> with loan data plus house prices, unemployment and mortgage rates</td><td>Gradient-boosted trees (LightGBM) on the same data</td><td>Ranking (ROC-AUC): 0.65 vs 0.64. Riskiest 20% reach 33% vs 34% of future defaults. Both much better than the usual lender rule (AUC 0.48, 21%). No difference after 2020 either.</td><td>LightGBM can find interactions and copes with missing values on its own, but it gave no gain here, needs more tuning, and its decisions need extra tools to explain. Logistic regression shows how much each factor counts, so each decision can be explained to a customer, checked for fair lending and approved by model risk teams, and it is cheap to retrain. The price: it misses interactions we did not build in, and its predicted default rates run high (37% predicted vs 29% actual in 2017-2019), so it is used to rank customers, not to quote odds.</td></tr>
+      <tr><td><b>Who should get relief first?</b></td><td><b>Rank by default risk</b> (the model above)</td><td>Causal machine learning that predicts each customer's benefit directly (causal forest, T-learner, X-learner)</td><td>At today's relief rate, default rate 36.6% when the riskiest get relief first vs 36.9% when the largest predicted benefit goes first (39.3% at random). Risk and predicted benefit largely agree (rank correlation 0.63).</td><td>Benefit models aim at the right target and could flag customers relief does not help (the safest fifth did worse with relief). But they need many past relief outcomes, their estimates are noisy for middle groups, and they are hard to check without an experiment. A risk ranking works now, before any pilot; a benefit model can be trained properly on the pilot's randomized data.</td></tr>
+      <tr><td><b>Does relief work?</b></td><td><b>Doubly robust estimate</b>: combines a model of who gets relief with a model of outcomes</td><td>Simple comparison of customers with and without relief</td><td>Simple gap: 4.4 points fewer defaults. Doubly robust: 4.4 (range 1.4 to 7.4). Outcome-model and weighting methods: 4.3 and 5.0.</td><td>The simple comparison is easy to explain but is biased whenever lenders pick who gets relief. The doubly robust estimate stays accurate if either of its two models is right, at the cost of more complexity. Here all methods agree, which itself is evidence the result is not an artefact of one method.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <h3 class="subhead">All candidates we compared</h3>
   <div class="tablebox">
   <table>
     <thead><tr><th>Task</th><th>Model</th><th>Why</th><th>Alternatives considered</th></tr></thead>

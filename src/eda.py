@@ -35,11 +35,33 @@ LTV_LABELS = ["<60", "60-69", "70-79", "80-89", "90-94", "95+"]
 
 
 def wmean(df: pd.DataFrame, col: str) -> float:
+    """Compute the ``sample_weight``-weighted mean of one column.
+
+    Args:
+        df (pd.DataFrame): Cohort rows with a ``sample_weight`` column.
+        col (str): Column to average; booleans give a share in 0..1.
+
+    Returns:
+        float: Weighted mean, or NaN if ``df`` is empty.
+    """
     w = df["sample_weight"]
     return float((df[col].astype(float) * w).sum() / w.sum()) if len(df) else np.nan
 
 
 def rate_table(df, by, col, min_n=200):
+    """Compute the weighted rate of ``col`` within each group.
+
+    Args:
+        df (pd.DataFrame): Cohort rows with a ``sample_weight`` column.
+        by (str): Column to group by (e.g. a band).
+        col (str): Boolean outcome column to average.
+        min_n (int): Minimum unweighted loans per group; smaller
+            groups get a NaN rate.
+
+    Returns:
+        pd.DataFrame: Indexed by group, with ``rate`` (weighted share,
+            0..1) and ``n`` (unweighted loan count).
+    """
     g = df.groupby(by, observed=True)
     out = g.apply(lambda d: pd.Series({"rate": wmean(d, col), "n": len(d)}), include_groups=False)
     out.loc[out["n"] < min_n, "rate"] = np.nan
@@ -47,6 +69,16 @@ def rate_table(df, by, col, min_n=200):
 
 
 def style(ax, title, sub):
+    """Apply the shared chart style, title and subtitle to an axis.
+
+    Args:
+        ax (matplotlib.axes.Axes): Axis to style.
+        title (str): Bold left-aligned title.
+        sub (str): Grey subtitle shown under the title (e.g. units).
+
+    Returns:
+        None. Modifies ``ax`` in place.
+    """
     ax.set_title(title, loc="left", fontsize=10.5, fontweight="semibold", color=INK, pad=16)
     ax.text(0, 1.015, sub, transform=ax.transAxes, fontsize=8.5, color=INK2, va="bottom")
     ax.grid(axis="y", color=GRID, lw=0.8)
@@ -58,7 +90,18 @@ def style(ax, title, sub):
 
 
 def main() -> int:
-    c = pd.read_parquet(cache_dir() / "cohort.parquet")
+    """Summarise the cohort and write the EDA figure and tables.
+
+    Uses only loans with complete 24-month follow-up. Writes
+    figures/eda_overview.png and docs/eda_summary.md.
+
+    Args:
+        None.
+
+    Returns:
+        int: Exit code, always 0.
+    """
+    c =pd.read_parquet(cache_dir() / "cohort.parquet")
     c = c[c["followup_complete"]].copy()
     c["fico_band"] = pd.cut(c["classic_fico"], FICO_BANDS, labels=FICO_LABELS, right=False)
     c["ltv_band"] = pd.cut(c["orig_ltv"], LTV_BANDS, labels=LTV_LABELS, right=False)

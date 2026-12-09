@@ -78,11 +78,29 @@ INK, INK2, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 
 
 class RiskModelError(RuntimeError):
-    """Raised when the cohort table is missing, incomplete, or a split is empty."""
+    """Raised when the cohort is missing, incomplete, or a split is empty.
+    """
 
 
 # ---------------------------------------------------------------- data
 def load_cohort(path: Path | None = None) -> pd.DataFrame:
+    """Load the cohort and prepare it for modelling.
+
+    Keeps only loans with complete 24-month follow-up, turns boolean
+    columns into 0/1 floats (missing = 0), fills missing categories
+    with "missing", and adds the economic features.
+
+    Args:
+        path (Path | None): Cohort parquet file; None uses
+            cohort.parquet in the cache directory.
+
+    Returns:
+        pd.DataFrame: One row per loan entry, ready for the models.
+
+    Raises:
+        RiskModelError: If the file or required columns are missing,
+            or the economic series cannot be loaded.
+    """
     path = path or cache_dir() / "cohort.parquet"
     if not path.exists():
         raise RiskModelError(f"{path} not found: run src/build_cohort.py first")
@@ -106,6 +124,19 @@ def load_cohort(path: Path | None = None) -> pd.DataFrame:
 
 
 def split(c: pd.DataFrame) -> dict[str, pd.DataFrame]:
+    """Split the cohort by entry year into train, validate and test.
+
+    Args:
+        c (pd.DataFrame): Cohort from load_cohort.
+
+    Returns:
+        dict[str, pd.DataFrame]: Rows for each split in SPLITS, keyed
+            "train", "validate" and "test".
+
+    Raises:
+        RiskModelError: If any split is empty or has only one
+            outcome class.
+    """
     parts = {k: c[c["entry_year"].between(lo, hi)] for k, (lo, hi) in SPLITS.items()}
     for k, d in parts.items():
         if d.empty or d[LABEL].nunique() < 2:
@@ -115,10 +146,24 @@ def split(c: pd.DataFrame) -> dict[str, pd.DataFrame]:
 
 # ---------------------------------------------------------------- models
 def rule_points(d: pd.DataFrame, mark_to_market: bool = False) -> pd.Series:
-    """Transparent points score a servicer could apply by hand. Missing values score 1 (middle).
+    """Compute a transparent points score a servicer could apply by hand.
 
-    mark_to_market: use today's loan-to-value (balance vs house value updated by the state price index),
-    falling back to the original LTV where no index exists; underwater (>100) scores 2, 80-100 scores 1.
+    Points: credit score <620 = 2, 620-679 = 1; LTV (see below) high
+    = 2, 80+ = 1; 3+ late months in the prior year = 1; 90+ days late
+    at entry = 1. Missing score or LTV scores 1 (middle). Range 0-6.
+
+    Args:
+        d (pd.DataFrame): Loans with classic_fico, orig_ltv,
+            months_dq30_prior12, entry_dq (and mtm_ltv if
+            mark_to_market).
+        mark_to_market (bool): Use today's LTV (balance vs house value
+            updated by the state price index), falling back to the
+            original LTV where no index exists; >100 (underwater)
+            scores 2, 80-100 scores 1. Otherwise original LTV: >90
+            scores 2, 80-90 scores 1.
+
+    Returns:
+        pd.Series: Points per loan (float), aligned to d's index.
     """
     # cast: nullable Int columns give NA-aware booleans that np.select rejects
     fico = d["classic_fico"].astype(float).to_numpy()
@@ -135,12 +180,34 @@ def rule_points(d: pd.DataFrame, mark_to_market: bool = False) -> pd.Series:
 
 
 class RuleScore:
-    """Maps the points score to the observed (weighted) default rate in the fitting data."""
+    """Map the points score to the observed default rate.
+
+    Rates are sample-weighted and learned from the fitting data.
+    """
 
     def __init__(self, mark_to_market: bool = False):
+        """Store the LTV choice for the points score.
+
+        Args:
+            mark_to_market (bool): Score today's LTV instead of the
+                original LTV (see rule_points).
+
+        Returns:
+            None.
+        """
         self.mark_to_market = mark_to_market
 
     def fit(self, d: pd.DataFrame):
+        """Learn the weighted default rate for each points value.
+
+        Args:
+            d (pd.DataFrame): Fitting loans with the rule inputs,
+                LABEL and sample_weight.
+
+        Returns:
+            RuleScore: Self, with table_ (points -> default rate) and
+                overall_ (overall weighted default rate) set.
+        """
         s = rule_points(d, self.mark_to_market)
         w = d["sample_weight"]
         self.table_ = (d[LABEL] * w).groupby(s).sum() / w.groupby(s).sum()
@@ -148,10 +215,32 @@ class RuleScore:
         return self
 
     def predict(self, d: pd.DataFrame) -> np.ndarray:
+        """Predict default probability from the fitted points lookup.
+
+        Args:
+            d (pd.DataFrame): Loans with the rule inputs.
+
+        Returns:
+            np.ndarray: Default rate for each loan's points value; the
+                overall rate for points not seen in fitting.
+        """
         return rule_points(d, self.mark_to_market).map(self.table_).fillna(self.overall_).to_numpy()
 
 
 def logit_pipeline(C: float) -> Pipeline:
+    """Build an unfitted logistic-regression pipeline.
+
+    Numeric and boolean columns get median imputation with missing
+    indicators and scaling; categories are one-hot encoded (levels
+    under 50 rows pooled, unseen levels ignored).
+
+    Args:
+        C (float): Inverse regularisation strength.
+
+    Returns:
+        Pipeline: Preprocessing plus LogisticRegression; pass weights
+            to fit as lr__sample_weight.
+    """
     pre = ColumnTransformer([
         ("num", make_pipeline(SimpleImputer(strategy="median", add_indicator=True), StandardScaler()), NUMERIC + BOOLEAN),
         ("cat", OneHotEncoder(handle_unknown="ignore", min_frequency=50), CATEGORICAL),
@@ -161,7 +250,21 @@ def logit_pipeline(C: float) -> Pipeline:
 
 def lgbm_frame(d: pd.DataFrame, categories: dict | None = None, numeric: list[str] | None = None
                ) -> tuple[pd.DataFrame, dict]:
-    X = d[(numeric or NUMERIC) + BOOLEAN + CATEGORICAL].copy()
+    """Build the LightGBM feature frame with fixed category levels.
+
+    Args:
+        d (pd.DataFrame): Loans with the feature columns.
+        categories (dict | None): Levels per categorical column, from
+            the training frame; None (or empty) learns them from d.
+            Values not in the levels become missing.
+        numeric (list[str] | None): Numeric columns to use; None
+            uses NUMERIC (loan plus economic features).
+
+    Returns:
+        tuple[pd.DataFrame, dict]: The feature frame, and the category
+            levels used (to reuse on later frames).
+    """
+    X =d[(numeric or NUMERIC) + BOOLEAN + CATEGORICAL].copy()
     categories = categories or {c: sorted(X[c].unique()) for c in CATEGORICAL}
     for c in CATEGORICAL:
         X[c] = pd.Categorical(X[c], categories=categories[c])
@@ -169,13 +272,35 @@ def lgbm_frame(d: pd.DataFrame, categories: dict | None = None, numeric: list[st
 
 
 def norm_w(d: pd.DataFrame) -> np.ndarray:
-    w = d["sample_weight"].to_numpy(float)
+    """Scale sample weights to mean 1 for model fitting.
+
+    Args:
+        d (pd.DataFrame): Loans with sample_weight.
+
+    Returns:
+        np.ndarray: sample_weight divided by its mean.
+    """
+    w =d["sample_weight"].to_numpy(float)
     return w / w.mean()
 
 
 # ---------------------------------------------------------------- metrics
 def capture_at(y, p, w, top: float) -> float:
-    """Weighted share of all defaults that fall in the riskiest `top` fraction of (weighted) loans."""
+    """Compute the share of defaults caught in the riskiest loans.
+
+    Loans are sorted by score; those whose cumulative weight share is
+    at most `top` count as caught (the loan crossing the cutoff is
+    left out).
+
+    Args:
+        y (np.ndarray): 0/1 default outcomes.
+        p (np.ndarray): Risk scores; higher = riskier.
+        w (np.ndarray): Sample weights.
+        top (float): Fraction of weighted loans to flag, 0-1.
+
+    Returns:
+        float: Weighted share of all defaults among flagged loans.
+    """
     order = np.argsort(-p, kind="stable")
     y, w = y[order], w[order]
     cum = np.cumsum(w) / w.sum()
@@ -184,6 +309,17 @@ def capture_at(y, p, w, top: float) -> float:
 
 
 def metrics(y, p, w) -> dict:
+    """Compute weighted evaluation metrics for one set of scores.
+
+    Args:
+        y (np.ndarray): 0/1 default outcomes.
+        p (np.ndarray): Predicted default probabilities.
+        w (np.ndarray): Sample weights.
+
+    Returns:
+        dict: loans (unweighted count), default_rate, mean_pred,
+            roc_auc, pr_auc, brier, capture_top10 and capture_top20.
+    """
     return {
         "loans": len(y), "default_rate": float(np.average(y, weights=w)), "mean_pred": float(np.average(p, weights=w)),
         "roc_auc": roc_auc_score(y, p, sample_weight=w), "pr_auc": average_precision_score(y, p, sample_weight=w),
@@ -194,6 +330,21 @@ def metrics(y, p, w) -> dict:
 
 # ---------------------------------------------------------------- fitting
 def tune(parts):
+    """Choose model settings by weighted ROC-AUC on the validate split.
+
+    Tries logistic C in {0.01, 0.1, 1} and a LightGBM grid of leaves
+    and minimum child sizes, with early stopping on validate.
+
+    Args:
+        parts (dict[str, pd.DataFrame]): Splits from split(); uses
+            "train" and "validate".
+
+    Returns:
+        tuple[float, dict, pd.DataFrame]: Best logistic C; best
+            LightGBM parameters (n_estimators set to the early-stopped
+            tree count, at least 50); log of every setting tried with
+            its validation ROC-AUC.
+    """
     tr, va = parts["train"], parts["validate"]
     yv, wv = va[LABEL].to_numpy(), va["sample_weight"].to_numpy()
     log = []
@@ -227,7 +378,18 @@ def tune(parts):
 
 
 def fit_final(fit_df, best_C, best_lgb):
-    w = norm_w(fit_df)
+    """Fit all five models on one training frame.
+
+    Args:
+        fit_df (pd.DataFrame): Training loans.
+        best_C (float): Logistic regression C from tune.
+        best_lgb (dict): LightGBM parameters from tune.
+
+    Returns:
+        tuple[dict, dict]: Fitted models keyed by MODEL_NAMES keys;
+            category levels for lgbm_frame.
+    """
+    w =norm_w(fit_df)
     models = {"rule": RuleScore().fit(fit_df), "rule_hpi": RuleScore(mark_to_market=True).fit(fit_df),
               "logit": logit_pipeline(best_C).fit(fit_df, fit_df[LABEL], lr__sample_weight=w)}
     X, cats = lgbm_frame(fit_df)
@@ -238,6 +400,17 @@ def fit_final(fit_df, best_C, best_lgb):
 
 
 def predict(models, cats, d) -> dict[str, np.ndarray]:
+    """Score loans with every fitted model.
+
+    Args:
+        models (dict): Fitted models from fit_final.
+        cats (dict): Category levels from fit_final.
+        d (pd.DataFrame): Loans to score.
+
+    Returns:
+        dict[str, np.ndarray]: Predicted default probability per loan,
+            keyed by model name.
+    """
     return {"rule": models["rule"].predict(d), "rule_hpi": models["rule_hpi"].predict(d),
             "logit": models["logit"].predict_proba(d)[:, 1],
             "lgbm_base": models["lgbm_base"].predict_proba(lgbm_frame(d, cats, NUMERIC_BASE)[0])[:, 1],
@@ -245,6 +418,20 @@ def predict(models, cats, d) -> dict[str, np.ndarray]:
 
 
 def evaluate(test, preds, design) -> list[dict]:
+    """Compute metrics for each model on all test loans and per era.
+
+    Segments with under 500 loans or one outcome class are skipped
+    (and a note is printed).
+
+    Args:
+        test (pd.DataFrame): Test loans, row-aligned with preds.
+        preds (dict[str, np.ndarray]): Scores per model.
+        design (str): Label for the rows, e.g. "fixed" or "rolling".
+
+    Returns:
+        list[dict]: One metrics row per segment and model, with
+            design, segment and model columns.
+    """
     rows = []
     segments = {"All test (2017+)": np.ones(len(test), bool)} | {
         e: test["entry_year"].between(lo, hi).to_numpy() for e, (lo, hi) in TEST_ERAS.items()}
@@ -259,7 +446,23 @@ def evaluate(test, preds, design) -> list[dict]:
 
 
 def rolling(c, best_C, best_lgb):
-    """Refit for each test era on entries up to LABEL_GAP_YEARS before it; return (test rows, predictions, last fit)."""
+    """Refit and score each test era on entries well before it.
+
+    Each era's models train on entries up to LABEL_GAP_YEARS before
+    the era starts, so all training outcomes were known by then.
+    Empty eras are skipped.
+
+    Args:
+        c (pd.DataFrame): Full cohort.
+        best_C (float): Logistic regression C from tune.
+        best_lgb (dict): LightGBM parameters from tune.
+
+    Returns:
+        tuple[pd.DataFrame, dict[str, np.ndarray], tuple | None]:
+            Test loans of all eras stacked; predictions per model in
+            the same row order; (models, cats, test) of the last era
+            fitted, or None if no era had loans.
+    """
     frames, preds, last = [], {m: [] for m in MODEL_NAMES}, None
     for era, (lo, hi) in TEST_ERAS.items():
         fit_df = c[c["entry_year"] <= lo - LABEL_GAP_YEARS]
@@ -276,7 +479,20 @@ def rolling(c, best_C, best_lgb):
 
 
 def importance(model, X: pd.DataFrame, n: int = 12) -> pd.Series:
-    """Mean |SHAP contribution| per feature (LightGBM's built-in TreeSHAP), on a test sample."""
+    """Rank features by mean absolute SHAP contribution.
+
+    Uses LightGBM's built-in TreeSHAP on a random sample of up to
+    20,000 rows; contributions are on the log-odds scale.
+
+    Args:
+        model (lgb.LGBMClassifier): Fitted LightGBM model.
+        X (pd.DataFrame): Feature frame from lgbm_frame.
+        n (int): Number of top features to keep.
+
+    Returns:
+        pd.Series: Mean |contribution| for the top n features,
+            largest first.
+    """
     sample = X.sample(min(len(X), 20000), random_state=SEED)
     contrib = model.predict_proba(sample, pred_contrib=True)[:, :-1]
     return pd.Series(np.abs(contrib).mean(axis=0), index=X.columns).sort_values(ascending=False).head(n)
@@ -305,6 +521,16 @@ PRETTY = {
 
 
 def style(ax, title, sub):
+    """Apply the house chart style with a title and subtitle.
+
+    Args:
+        ax (matplotlib.axes.Axes): Axes to style.
+        title (str): Panel title.
+        sub (str): Subtitle shown under the title.
+
+    Returns:
+        None. Modifies ax in place.
+    """
     ax.set_title(title, loc="left", fontsize=10.5, fontweight="semibold", color=INK, pad=16)
     ax.text(0, 1.015, sub, transform=ax.transAxes, fontsize=8.5, color=INK2, va="bottom")
     ax.grid(axis="y", color=GRID, lw=0.8)
@@ -316,6 +542,18 @@ def style(ax, title, sub):
 
 
 def grouped_bars(ax, tab, col, fmt):
+    """Draw labelled bars per era, one bar per model.
+
+    Args:
+        ax (matplotlib.axes.Axes): Axes to draw on.
+        tab (pd.DataFrame): Metrics with segment and model columns;
+            needs a row for every segment and model.
+        col (str): Metric column to plot.
+        fmt (Callable[[float], str]): Formats each bar's label.
+
+    Returns:
+        None. Draws on ax.
+    """
     eras = list(tab["segment"].unique())
     x = np.arange(len(eras))
     n = len(MODEL_NAMES)
@@ -329,6 +567,21 @@ def grouped_bars(ax, tab, col, fmt):
 
 
 def make_figure(tab, calib, imp, out):
+    """Draw the four-panel risk model figure.
+
+    Panels: ROC-AUC by era, defaults caught in the riskiest 20%,
+    calibration of the main model, and its feature importance.
+
+    Args:
+        tab (pd.DataFrame): Rolling-design metrics per era and model.
+        calib (pd.DataFrame): Calibration table from
+            calibration_table.
+        imp (pd.Series): Feature importance from importance.
+        out (Path): Output image path.
+
+    Returns:
+        None. Writes the PNG to out.
+    """
     plt.rcParams.update({"font.family": "Segoe UI", "font.size": 9, "text.color": INK})
     fig, axes = plt.subplots(2, 2, figsize=(12, 9.5), gridspec_kw={"hspace": 0.6, "wspace": 0.32})
 
@@ -374,6 +627,20 @@ def make_figure(tab, calib, imp, out):
 
 
 def calibration_table(test, p, n_bins=10):
+    """Compare predicted and observed default rates by risk bin.
+
+    Within each test era (skipped if under 1,000 loans), loans are cut
+    into equal-count bins of predicted risk.
+
+    Args:
+        test (pd.DataFrame): Test loans, row-aligned with p.
+        p (np.ndarray): Predicted default probabilities.
+        n_bins (int): Number of risk bins per era.
+
+    Returns:
+        pd.DataFrame: Weighted mean predicted (pred) and observed
+            (obs) default rate per bin, with a segment (era) column.
+    """
     rows = []
     for e, (lo, hi) in TEST_ERAS.items():
         d = test["entry_year"].between(lo, hi).to_numpy()
@@ -389,6 +656,16 @@ def calibration_table(test, p, n_bins=10):
 
 # ---------------------------------------------------------------- main
 def main() -> int:
+    """Tune, fit and evaluate the risk models and write the outputs.
+
+    Args:
+        None.
+
+    Returns:
+        int: Exit code: 0 on success, 1 if the cohort cannot be
+            loaded or split. Writes docs/risk_metrics.csv,
+            docs/risk_results.md and figures/risk_models.png.
+    """
     warnings.filterwarnings("ignore", category=UserWarning)
     warnings.filterwarnings("ignore", message=".*eval_set.*")
     try:

@@ -33,7 +33,20 @@ RED = "#ec4647"
 
 
 def monthly(year: int) -> pd.DataFrame:
-    """Per-calendar-month counts for one vintage."""
+    """Count distress, relief and credit events per month for a vintage.
+
+    Counts loan-months per calendar month: active loans, 60+ days late,
+    newly 60+ days late (first time ever), new cases already in relief,
+    loans in forbearance, relief starts by type, and zero balance codes
+    03/09. Counts are weighted to the vintage's true loan count.
+
+    Args:
+        year (int): Origination year (vintage) in the Parquet cache.
+
+    Returns:
+        pd.DataFrame: One row per ``period`` with weighted counts,
+            ``new_dq60_unweighted`` (raw sample count) and ``vintage``.
+    """
     p = read_cached(year, "perf", COLS)
     p["period"] = pd.to_datetime(p["period"], format="%Y%m")
     p = p.sort_values(["loan_id", "period"])
@@ -67,7 +80,20 @@ def monthly(year: int) -> pd.DataFrame:
 
 
 def plot(ts: pd.DataFrame, path: Path, vintages: list[int]) -> None:
-    t = ts.groupby("period").sum(numeric_only=True).drop(columns="vintage")
+    """Draw the four-panel distress and relief chart and save it.
+
+    Sums all vintages per month and drops months before 2000.
+
+    Args:
+        ts (pd.DataFrame): Stacked output of ``monthly`` for several
+            vintages.
+        path (Path): Output image file.
+        vintages (list[int]): Vintage years, used in the subtitle.
+
+    Returns:
+        None. Saves the figure to ``path``.
+    """
+    t =ts.groupby("period").sum(numeric_only=True).drop(columns="vintage")
     t = t[t.index >= "2000-01-01"]  # 1999: portfolio still filling up
     per10k = lambda c: 1e4 * t[c] / t["active"]  # noqa: E731
 
@@ -76,6 +102,19 @@ def plot(ts: pd.DataFrame, path: Path, vintages: list[int]) -> None:
     fig, axes = plt.subplots(4, 1, figsize=(11, 12), sharex=True, gridspec_kw={"hspace": 0.55})
 
     def style(ax, title, unit):
+        """Apply the shared panel style, title and shaded eras.
+
+        Shades the post-2008 crisis and COVID periods and draws a
+        dashed line at January 2014.
+
+        Args:
+            ax (matplotlib.axes.Axes): Panel to style.
+            title (str): Bold left-aligned title.
+            unit (str): Grey subtitle naming the unit.
+
+        Returns:
+            None. Modifies ``ax`` in place.
+        """
         ax.set_title(title, loc="left", fontsize=10.5, fontweight="semibold", color=INK, pad=14)
         ax.text(0, 1.01, unit, transform=ax.transAxes, fontsize=8.5, color=INK2, va="bottom")
         ax.grid(axis="y", color=GRID, lw=0.8)
@@ -90,6 +129,18 @@ def plot(ts: pd.DataFrame, path: Path, vintages: list[int]) -> None:
         ax.axvline(pd.Timestamp("2014-01-01"), color=AXIS, lw=1, ls=(0, (3, 3)), zorder=1)
 
     def label_end(ax, x, y, text, color):
+        """Mark a point with a dot and a text label to its right.
+
+        Args:
+            ax (matplotlib.axes.Axes): Panel to draw on.
+            x (Any): X position (a date on these panels).
+            y (float): Y position.
+            text (str): Label text.
+            color (str): Dot colour.
+
+        Returns:
+            None. Draws on ``ax``.
+        """
         ax.annotate(text, (x, y), xytext=(6, 0), textcoords="offset points", va="center",
                     fontsize=8.5, color=INK)
         ax.plot([x], [y], "o", ms=4, color=color)
@@ -151,6 +202,18 @@ def plot(ts: pd.DataFrame, path: Path, vintages: list[int]) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Build the monthly series for the given vintages and chart it.
+
+    Writes docs/timeseries_monthly.csv and
+    figures/timeseries_relief.png.
+
+    Args:
+        argv (list[str] | None): Vintage years as strings; None reads
+            ``sys.argv``.
+
+    Returns:
+        int: Exit code, always 0.
+    """
     ap = argparse.ArgumentParser()
     ap.add_argument("years", nargs="+", type=int)
     args = ap.parse_args(argv)
