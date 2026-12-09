@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Who Does Payment Relief Actually Help?</title>
-<meta name="description" content="Predicting default among seriously delinquent mortgage borrowers and testing whether payment relief helps, using Freddie Mac loan-level data, 1999-2026.">
+<meta name="description" content="Evidence for JPMorgan Chase's Adaptive Installment Credit proposal: does payment relief reduce default, and can machine learning tell who it helps most? Tested on Freddie Mac loan-level data, 1999-2026.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
@@ -25,11 +25,11 @@
 
 <section class="hero" id="top">
   <div class="wrap">
-    <span class="eyebrow">AI-assisted machine learning project · Freddie Mac loan-level data</span>
+    <span class="eyebrow">Prepared for JPMorgan Chase · Evidence for the Adaptive Installment Credit proposal</span>
     <h1>Who does payment relief actually help?</h1>
     <div class="rule"></div>
-    <p class="hero-lede">Offering the right help at the right time should mean fewer defaults, fewer missed payments and lower collection costs, and more customers who get back on track and stay. We use 28 years of Freddie Mac loan data to find out which customers who fall behind are helped by payment relief, which kind of relief works, and how well a machine-learning model spots who needs it.</p>
-    <p class="hero-meta">28 origination years <span class="dot">•</span> 1.375M loans <span class="dot">•</span> 76M loan-months <span class="dot">•</span> <span class="pill warn">Draft · first relief results</span></p>
+    <p class="hero-lede">A proof point for Jamie Dimon and the JPMorgan Chase leadership team. The Adaptive Installment Credit proposal would use machine learning to offer each Chase card installment customer who falls behind the relief most likely to keep them repaying: fewer defaults, missed payments and collection costs, and more customers back on track. Before a pilot, we test its two core claims on 28 years of public US mortgage data: does relief help, and can a model tell who it helps most?</p>
+    <p class="hero-meta">28 origination years <span class="dot">•</span> 1.375M loans <span class="dot">•</span> 76M loan-months <span class="dot">•</span> <span class="pill warn">Draft · relief results</span></p>
     <div class="hero-nav">
       <a class="btn btn-primary" href="#summary">Summary</a>
       <a class="btn btn-ghost" href="#problem">The question</a>
@@ -65,22 +65,23 @@
 <section class="view" id="summary">
   <div class="qhead"><span class="eyebrow">Summary</span>
     <h2>Relief helps most where it matters most: for the customers most likely to default</h2>
+    <p class="summary-lede"><b>Who this is for:</b> Jamie Dimon and the JPMorgan Chase leadership team, deciding whether to back the Adaptive Installment Credit proposal for Chase's card installment portfolio. The proposal rests on two claims: payment relief reduces defaults, and how much it helps differs from customer to customer, so a model can target it. There is no public data on card relief, so we test both claims on mortgages, where every relief plan is recorded.</p>
     <p class="summary-lede"><b>What we looked at:</b> US home-loan (mortgage) lending data from Freddie Mac, which records every monthly payment and every relief plan for a random sample of borrowers. A customer has <b>fallen behind</b> when they are 60 or more days late, meaning two monthly payments missed.</p>
-    <p class="summary-lede"><b>What we did:</b> two things. First, an analysis of how effective relief is: we followed 9,735 borrowers who first fell behind in 2014-2019 and compared those given relief with similar customers who were not. Second, a machine-learning prediction of where relief will be most effective: a model that ranks, on the day a customer falls behind, who is most likely to default and so most likely to benefit.</p>
+    <p class="summary-lede"><b>What we did:</b> two things. First, an analysis of how effective relief is: we followed 9,295 borrowers who first fell behind in 2014-2019 and compared those given relief with similar customers who were not (customers caught up in the 2017 hurricanes are reported separately, below). Second, a machine-learning prediction of where relief will be most effective: a model that ranks, on the day a customer falls behind, who is most likely to default and so most likely to benefit.</p>
     <p class="summary-lede"><b>The question:</b> does payment relief stop customers who fall behind from defaulting, and which customers does it help most?</p></div>
 
   <div class="grid">
     <div class="panel"><h3>The riskiest fifth of customers who fell behind</h3>
       <p class="note">What happened over the next two years. "Without relief" = customers who were just as risky when they fell behind but got no relief.</p>
       <p class="kicker">Defaulted</p>
-      <div class="hbars" role="img" aria-label="Defaulted: 67% without relief, 39% with relief">
+      <div class="hbars" role="img" aria-label="Defaulted: 67% without relief, 41% with relief">
         <div class="hbar"><span class="name">Without relief</span><span class="track"><span class="fill" style="--w:67%;--c:var(--series-3)"></span></span><span class="val">67%</span></div>
-        <div class="hbar"><span class="name">With relief</span><span class="track"><span class="fill" style="--w:39%;--c:var(--series-1)"></span></span><span class="val">39%</span></div>
+        <div class="hbar"><span class="name">With relief</span><span class="track"><span class="fill" style="--w:41%;--c:var(--series-1)"></span></span><span class="val">41%</span></div>
       </div>
       <p class="kicker">Back on track (six on-time payments in a row)</p>
-      <div class="hbars" role="img" aria-label="Back on track: 27% without relief, 53% with relief">
-        <div class="hbar"><span class="name">Without relief</span><span class="track"><span class="fill" style="--w:27%;--c:var(--series-3)"></span></span><span class="val">27%</span></div>
-        <div class="hbar"><span class="name">With relief</span><span class="track"><span class="fill" style="--w:53%;--c:var(--series-1)"></span></span><span class="val">53%</span></div>
+      <div class="hbars" role="img" aria-label="Back on track: 26% without relief, 50% with relief">
+        <div class="hbar"><span class="name">Without relief</span><span class="track"><span class="fill" style="--w:26%;--c:var(--series-3)"></span></span><span class="val">26%</span></div>
+        <div class="hbar"><span class="name">With relief</span><span class="track"><span class="fill" style="--w:50%;--c:var(--series-1)"></span></span><span class="val">50%</span></div>
       </div>
     </div>
     <div class="panel"><h3>How good is the model at spotting who needs help?</h3>
@@ -97,28 +98,30 @@
   <div class="callouts">
     <div class="callout"><h3>What we found about relief</h3>
       <ul class="gaps">
-        <li><b>Relief is linked to better outcomes overall.</b> Customers who got relief defaulted less (33% vs 40% for similar customers without it) and more got back on track (54% vs 43%).</li>
-        <li><b>The riskiest customers gain the most.</b> In the riskiest fifth, defaults were 27 points lower. In the safest fifth there was no benefit: those who got relief defaulted more (30% vs 22%), probably because they had problems the data cannot see.</li>
-        <li><b>The kind of relief matters.</b> Trial plans leading to new loan terms did best (11 points fewer defaults, 18 points more back on track). Repayment plans cut defaults by 8 points. A forbearance pause did not reduce defaults, but more customers got back on track.</li>
-        <li><b>Relief did not push customers away.</b> The share who paid off early and left was about the same with or without relief (12% vs 13%).</li>
+        <li><b>Relief is linked to better outcomes overall.</b> After adjusting for everything known about each customer when they fell behind, those who got relief defaulted about 4 points less (range 1 to 7) and about 8 points more got back on track (range 5 to 12).</li>
+        <li><b>The riskiest customers gain the most.</b> In the riskiest fifth, defaults were 27 points lower with relief. In the safest fifth there was no benefit: those who got relief defaulted more (33% vs 23%), probably because they had problems the data cannot see.</li>
+        <li><b>The kind of relief matters.</b> Trial plans leading to new loan terms did best (about 10 points fewer defaults, 17 points more back on track). Repayment plans cut defaults by about 7 points. A forbearance pause on its own was linked to <em>worse</em> outcomes (15 points more defaults); it likely goes to customers with a sudden hardship the data cannot see, and a pause alone may only delay the problem.</li>
+        <li><b>Relief did not push customers away.</b> The share who paid off early and left was about the same with or without relief (11% vs 13%; no difference after adjustment).</li>
+        <li><b>The model can pick who to help.</b> At today's relief rate (about 15% of customers who fall behind), offering relief to the customers the risk model ranks riskiest would give a default rate of about 37%, against 39% if the same number of customers were picked at random. A more complex model built to predict who benefits most did no better, so a good risk ranking is enough.</li>
       </ul></div>
     <div class="callout impl"><h3>What it means</h3>
-      <p>The evidence supports the proposal's two claims: relief is linked to fewer defaults and more customers repaying, and the benefit is very uneven. Aiming relief at the customers most likely to default, and choosing the plan type, should do more for losses, collection costs and retention than offering the same help to everyone.</p>
-      <p><b>How sure are we?</b> These gaps are well beyond chance, but this is not an experiment. We compared customers with the same risk score, yet lenders chose who got relief, so other differences may remain. A small randomized pilot is the way to confirm the effect before rollout.</p></div>
+      <p>For JPMorgan Chase, the evidence supports the Adaptive Installment Credit proposal's two claims: relief is linked to fewer defaults and more customers repaying, and the benefit is very uneven. Aiming relief at the customers most likely to default, and offering plans that end in new loan terms or a catch-up schedule rather than a pause alone, should do more for losses, collection costs and retention than offering the same help to everyone.</p>
+      <p><b>How sure are we?</b> These gaps are well beyond chance, but this is not an experiment. We adjusted for everything known when customers fell behind, and the two groups then match on all of it, yet lenders chose who got relief, so differences the data cannot see may remain. A small randomized pilot on Chase's card installment portfolio, as the proposal plans, is the way to confirm the effect before rollout.</p></div>
   </div>
 </section>
 
 <section class="view" id="problem">
   <div class="qhead"><span class="eyebrow">1 · The question</span>
-    <h2>Helping customers who fall behind: fewer losses, and more customers back on track</h2></div>
+    <h2>For JPMorgan Chase: should relief for customers who fall behind be targeted by a model?</h2></div>
   <div class="questions"><h3>Main question</h3>
-    <p>When customers fall seriously behind on payments, does payment relief stop them defaulting, and which customers does it help most?</p></div>
+    <p>When customers fall seriously behind on payments, does payment relief stop them defaulting, and which customers does it help most? The answer tells JPMorgan Chase whether the Adaptive Installment Credit proposal is worth a randomized pilot on its card installment portfolio.</p></div>
   <div class="panel framing">
     <div><p class="kicker">The goal</p>
-      <p>The goal has two sides. For the lender: <b>fewer defaults, fewer missed payments and lower collection costs</b> across the existing portfolio. For the customer: <b>getting back on track with repayments, and retaining their loans and credit scores</b>. Payment relief (a pause, a repayment plan, or new loan terms) is the tool. The question is when it works, for whom, and which kind.</p>
+      <p>The goal has two sides. For JPMorgan Chase: <b>fewer defaults, fewer missed payments and lower collection costs</b> across Chase's existing card installment portfolio. For the customer: <b>getting back on track with repayments, and retaining their loans and credit scores</b>. Payment relief (a pause, a repayment plan, or new loan terms) is the tool. The question is when it works, for whom, and which kind.</p>
       <p>We measure three outcomes over the two years after a customer first falls two payments behind: <b>default</b> (the loan ends in loss), <b>back on track</b> (six months in a row of on-time payments), and <b>paid off early</b> (the customer sells or refinances elsewhere, a rough sign of leaving).</p></div>
-    <div><p class="kicker">Where this comes from</p>
-      <p>This project tests a proposal to use machine learning to offer each card installment customer the relief most likely to keep them repaying. The proposal rests on two claims: relief helps, and how much it helps differs from customer to customer. There is no public data on card relief, but public mortgage data records every relief plan and many years of monthly payments. We use it to test those claims and the method, as directional evidence.</p></div>
+    <div><p class="kicker">Who this is for</p>
+      <p><b>Jamie Dimon and the JPMorgan Chase leadership team.</b> The Adaptive Installment Credit proposal asks them to back a machine-learning system that offers each Chase card installment customer the relief most likely to keep them repaying, starting with a randomized pilot. This page is the evidence for that decision.</p>
+      <p>The proposal rests on two claims: relief helps, and how much it helps differs from customer to customer. Chase's own card data is not public, and there is no public data on card relief, but public mortgage data records every relief plan and many years of monthly payments. We use it to test those claims and the method, as directional evidence: mortgages are not card loans, so the results show what to expect and what a pilot must confirm, not Chase's exact numbers.</p></div>
   </div>
 </section>
 
@@ -190,7 +193,7 @@
 
 <section class="view" id="results">
   <div class="qhead"><span class="eyebrow">5 · Results</span>
-    <h2>Risk can be ranked before COVID, not after, and a simple model does as well as the complex one</h2>
+    <h2>Risk can be ranked before COVID, and relief helps most where risk is highest</h2>
     <p>Each era is scored by models trained only on earlier years. Rates and metrics are weighted to true loan counts.</p></div>
   <div class="kpis">
     <div class="kpi"><span class="label">Best ranking, 2017-2019</span><span class="value">0.65</span><span class="sub">ROC-AUC, logistic regression (rule: 0.48)</span></div>
@@ -227,9 +230,24 @@
       <p><b>After 2020, defaults are close to unpredictable from this data</b> (ROC-AUC 0.52-0.56). Only about 2% of 2017+ loans end in foreclosure or a similar sale; most later "defaults" are borrowers still 180+ days late after a relief plan, which depends on how programmes ended rather than on credit risk. Even a model trained within that era reaches only about 0.58.</p>
       <p><b>Calibration drifts.</b> In 2017-2019 the model's predicted default rates are too high in the riskiest groups, so scores should be used to rank borrowers, not as probabilities, unless they are recalibrated.</p></div>
   </div>
-  <div class="pending">
-    <p><span class="pill warn">First results</span></p>
-    <p><b>Relief (2014-2019):</b> first results are in the <a href="#summary">summary</a>, comparing customers with relief to customers of the same risk band without it (tables: <code>docs/relief_summary.md</code>). Still to come: balance checks, a placebo test, and a model of who benefits most.</p>
+  <h3 class="subhead">Relief: does it help, and for whom? (2014-2019)</h3>
+  <div class="panel">
+    <figure>
+      <img src="figures/relief_effects.png" alt="Four charts on relief, 2014 to 2019. Panel 1: the predicted chance of getting relief overlaps closely for customers with and without relief, mostly between 5% and 30%. Panel 2: every method gives about 4 to 5 points fewer defaults and about 8 points more customers back on track with relief; the 95% ranges exclude zero. Panel 3: the fifth of customers predicted to benefit most had about 20 points fewer defaults with relief, while the fifth predicted to benefit least had about 16 points more. Panel 4: offering relief to the riskiest customers first gives the lowest default rate at most shares, below a model of predicted benefit and well below random choice." loading="lazy">
+      <figcaption>9,295 customers who first fell 60+ days late in 2014-2019 (1,389 got relief in the first 3 months), excluding the 2017 hurricane cases. Doubly robust estimates combine a model of who gets relief with a model of outcomes, so they stay accurate if either one is right. Tables: <code>docs/relief_effects.md</code>.</figcaption>
+    </figure>
+  </div>
+  <div class="callouts">
+    <div class="callout"><h3>Main finding</h3>
+      <ul class="gaps">
+        <li><b>The effect is real in the data, and smaller than the raw gap.</b> Four different adjustment methods agree: relief customers defaulted about 4 to 5 points less and about 8 points more got back on track. After weighting, the relief and no-relief groups match on every measured feature.</li>
+        <li><b>It works for the customers who get it, not for everyone.</b> If every customer who fell behind got relief, the average drop in defaults would be only about 1.5 points, too small to tell apart from zero.</li>
+        <li><b>Trial and repayment plans help; a pause alone does not.</b> Trial plans: about 10 points fewer defaults and 17 more back on track. Repayment plans: about 7 points fewer defaults. Forbearance: 15 points more defaults.</li>
+        <li><b>Ranking by risk is the simplest good targeting rule.</b> Customers with high risk scores are also those predicted to benefit most (rank correlation 0.63), and targeting by risk does as well as the dedicated "who benefits" models.</li>
+      </ul></div>
+    <div class="callout impl"><h3>2017 hurricanes, reported separately</h3>
+      <p>440 customers fell behind in Florida, Texas or Puerto Rico after Hurricanes Harvey, Irma and Maria (August 2017 to March 2018). Lenders gave disaster forbearance almost automatically (285 got relief, 91% of it forbearance), so there are almost no similar customers without relief to compare against. They are left out of the main analysis. Their default rate was about the same with and without relief (19% vs 20%, unadjusted).</p>
+      <p><b>Still to come:</b> a placebo test (relief should not "affect" anything that happened before it started).</p></div>
   </div>
 </section>
 
@@ -304,9 +322,9 @@
 
 <section class="view" id="implications">
   <div class="qhead"><span class="eyebrow">10 · Implications</span>
-    <h2>What this suggests for a card portfolio: fewer losses and more customers kept on track</h2></div>
+    <h2>What this suggests for JPMorgan Chase's card installment portfolio</h2></div>
   <div class="callout impl"><h3><span class="pill warn">Analogy, not a result</span> &nbsp;Pending</h3>
-    <p>Once the relief results are in, this section will set out what the mortgage evidence suggests for offering relief across a card installment portfolio: who to reach first, which kind of help to offer, the likely effect on defaults, collection costs and retention, and what a small randomized pilot would need to show before rolling it out.</p></div>
+    <p>Once the relief results are in, this section will set out what the mortgage evidence suggests for offering relief across Chase's card installment portfolio: who to reach first, which kind of help to offer, the likely effect on defaults, collection costs and retention, and what a small randomized pilot would need to show before rolling it out.</p></div>
 </section>
 
 <section class="view" id="reproduce">
@@ -322,7 +340,7 @@
 <footer class="foot">
   <div class="wrap">
     <p><b>Data:</b> Freddie Mac Single-Family Loan-Level Dataset, Release 48 (October 2026). Used under Freddie Mac's terms for non-commercial academic use; no loan-level data is shown or redistributed. The information in the dataset is unaudited and subject to change.</p>
-    <p><b>MIT 15.561, Fall 2026.</b> Built with an AI coding agent (Claude Code); the author is responsible for the analysis and claims.</p>
+    <p><b>MIT 15.561, Fall 2026.</b> An independent student project addressed to JPMorgan Chase; it is not produced by, endorsed by or affiliated with JPMorgan Chase, and uses only public data. Built with an AI coding agent (Claude Code); the author is responsible for the analysis and claims.</p>
   </div>
 </footer>
 

@@ -51,6 +51,25 @@ python src/econ_data.py                           # public FRED series -> data/e
 python src/models_risk.py                         # risk models -> docs/risk_results.md, figures/risk_models.png
 ```
 
+### Run without Freddie Mac data (synthetic test data)
+
+`scripts/make_synthetic.py` writes made-up `sample_YYYY.zip` files in the exact Freddie Mac layout, drawn from random distributions (no real loan data), with known relationships planted on purpose (higher LTV, lower FICO and falling state house prices raise default; relief, given more often to riskier borrowers, cuts default, more for high-risk loans; details in the script's docstring). Use a **separate clone** of the repo: the steps below overwrite `docs/` and `figures/` outputs in that clone, and the numbers will differ from the real results (they say nothing about real mortgages).
+
+```powershell
+$env:PYTHONPATH = "src"
+$env:SFLLD_RAW_DIR = "C:\temp\synth_raw"       # any empty folder outside the repo
+$env:SFLLD_CACHE_DIR = "C:\temp\synth_cache"
+python scripts/make_synthetic.py --out $env:SFLLD_RAW_DIR   # 2003-2024, 2,000 loans/year (~1 min)
+python src/cache_parquet.py (2003..2024)
+python src/build_cohort.py (2003..2024)
+python src/eda.py
+python src/models_risk.py
+python src/relief_summary.py
+python src/relief_effects.py                  # Phase 4 effects (several minutes)
+```
+
+The whole run takes about 10 minutes. Options: `--years`, `--loans`, `--seed`. Keep the default 2,000 loans a year for the full pipeline: much smaller samples (e.g. `--loans 300`) are fine for quick checks but leave the risk-model test eras too small and `models_risk.py` stops.
+
 On Windows ARM64, use an x64 build of Python 3.12 (statsmodels and econml have no ARM64 wheels).
 
 Economic context (state house prices, state unemployment, 30-year mortgage rate) comes from public FRED series, saved in `data/external/` so the analysis does not depend on FRED staying online.

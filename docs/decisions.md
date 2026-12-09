@@ -41,6 +41,10 @@ Used for the webpage's method section and as a source for the reflection report.
 | 2026-12-07 | Site framing: two-fold goal from the proposal - fewer defaults, missed payments and collection costs; more customers back on track and retained. Outcomes shown: default, back on track (6 on-time months), paid off early (rough sign of leaving) | Replaces a cost-focused framing | Decided (Sian) |
 | 2026-12-07 | First relief comparison (`src/relief_summary.py`): 2014-19 landmark sample, relief vs no-relief customers in the same risk band (quintile of a logistic risk score trained on entries up to 2011). Bootstrap 95% ranges in the summary notes. Association, not causal | Simple, explainable adjustment ahead of the full Phase 4 | Done |
 
+| 2026-12-08 | **Phase 4 relief effects** (`src/relief_effects.py`): cross-fitted propensity and outcome models, doubly robust (AIPW) effect for relief customers (ATT) and for everyone (ATE), balance check, T-learner / X-learner / causal forest for who benefits, targeting curves. Each method is checked on simulated data with a known effect (`tests/test_relief_effects.py`) | Adjusts for all entry information, not only a risk band | Done |
+| 2026-12-08 | **2017 hurricane cases excluded from the relief sample**: loans that went 60+ days late in FL, TX or PR from August 2017 to March 2018 (440 loans; 285 got relief, 91% forbearance). Reported separately. Applies to both `relief_summary.py` and `relief_effects.py` | Disaster forbearance was near-automatic (predicted chance of relief 0.6-0.9), so no comparable no-relief customers; it was also half of all forbearance cases and hid that ordinary forbearance is linked to worse outcomes | Decided (Sian), unit-tested |
+| 2026-12-08 | **Synthetic test data** (`scripts/make_synthetic.py`): made-up loans in the Freddie Mac file layout with planted effects, so the pipeline can be run without Freddie Mac data. Reads only the public FRED series and the file layout | Freddie Mac terms bar sharing the loan-level data | Decided (Sian), tested |
+
 ## Open questions
 
-- Can the repo include a synthetic stand-in dataset so graders can run the pipeline without registering? (HW4 asks for "evaluation data or test cases"; Freddie terms bar redistribution.) Ask TA.
+- ~~Synthetic stand-in dataset~~ Done: `scripts/make_synthetic.py` (Sian, 2026-12-08).
