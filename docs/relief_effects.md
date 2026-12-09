@@ -2,7 +2,7 @@
 
 Sample: 9,295 loans that first went 60+ days late in 2014-2019, no earlier relief, active at month 3; 1,389 started relief in months 0-3. Outcomes over months 4-24. Weighted to true loan counts. Differences in percentage points (negative default = fewer defaults with relief). Excludes 440 loans that went late in FL, TX or PR between August 2017 and March 2018 (2017 hurricanes: disaster forbearance was near-automatic, so there are almost no comparable no-relief customers). Among them, 285 got relief (91% forbearance); default rate in months 4-24 was 19.1% with relief and 19.9% without (raw, unadjusted).
 
-Propensity (chance of getting relief from entry information), 5-fold cross-fitted ROC-AUC: logistic 0.581, LightGBM 0.589; used: logistic. Propensities clipped to [0.01, 0.99] (0.2% of loans affected).
+Propensity (chance of getting relief from entry information), 5-fold cross-fitted ROC-AUC: logistic 0.582, LightGBM 0.592; used: LightGBM. Propensities clipped to [0.01, 0.99] (0.0% of loans affected).
 
 ## Average effects
 
@@ -10,28 +10,28 @@ Propensity (chance of getting relief from entry information), 5-fold cross-fitte
 |:-----------------------|:---------------|:-----------|:-----------------------------|------:|------:|------:|------:|------------:|
 | Any relief vs none     | Default        | ATT        | Naive difference             |  -4.4 | nan   | nan   | nan   |         nan |
 | Any relief vs none     | Default        | ATT        | Regression adjustment        |  -4.3 | nan   | nan   | nan   |         nan |
-| Any relief vs none     | Default        | ATT        | Inverse-propensity weighting |  -5   | nan   | nan   | nan   |         nan |
-| Any relief vs none     | Default        | ATT        | Doubly robust (AIPW)         |  -4.4 |   1.5 |  -7.4 |  -1.4 |         nan |
-| Any relief vs none     | Default        | ATE        | Doubly robust (AIPW)         |  -1.5 |   2.4 |  -6.1 |   3.2 |         nan |
+| Any relief vs none     | Default        | ATT        | Inverse-propensity weighting |  -4.7 | nan   | nan   | nan   |         nan |
+| Any relief vs none     | Default        | ATT        | Doubly robust (AIPW)         |  -4.3 |   1.5 |  -7.3 |  -1.4 |         nan |
+| Any relief vs none     | Default        | ATE        | Doubly robust (AIPW)         |  -1.7 |   2.8 |  -7.1 |   3.7 |         nan |
 | Any relief vs none     | Back on track  | ATT        | Naive difference             |   7.6 | nan   | nan   | nan   |         nan |
 | Any relief vs none     | Back on track  | ATT        | Regression adjustment        |   8.3 | nan   | nan   | nan   |         nan |
-| Any relief vs none     | Back on track  | ATT        | Inverse-propensity weighting |   8.5 | nan   | nan   | nan   |         nan |
-| Any relief vs none     | Back on track  | ATT        | Doubly robust (AIPW)         |   8.4 |   1.6 |   5.3 |  11.5 |         nan |
-| Any relief vs none     | Back on track  | ATE        | Doubly robust (AIPW)         |   5.8 |   1.9 |   2   |   9.6 |         nan |
+| Any relief vs none     | Back on track  | ATT        | Inverse-propensity weighting |   8.4 | nan   | nan   | nan   |         nan |
+| Any relief vs none     | Back on track  | ATT        | Doubly robust (AIPW)         |   8.4 |   1.6 |   5.3 |  11.6 |         nan |
+| Any relief vs none     | Back on track  | ATE        | Doubly robust (AIPW)         |   5.8 |   2.4 |   1.1 |  10.5 |         nan |
 | Any relief vs none     | Paid off early | ATT        | Naive difference             |  -2.2 | nan   | nan   | nan   |         nan |
 | Any relief vs none     | Paid off early | ATT        | Regression adjustment        |  -0.7 | nan   | nan   | nan   |         nan |
 | Any relief vs none     | Paid off early | ATT        | Inverse-propensity weighting |  -0.9 | nan   | nan   | nan   |         nan |
-| Any relief vs none     | Paid off early | ATT        | Doubly robust (AIPW)         |  -0.9 |   1   |  -2.9 |   1   |         nan |
-| Any relief vs none     | Paid off early | ATE        | Doubly robust (AIPW)         |  -2   |   1.2 |  -4.4 |   0.4 |         nan |
-| Forbearance vs none    | Default        | ATT        | Doubly robust (AIPW)         |  14.9 |   3.4 |   8.2 |  21.6 |         284 |
+| Any relief vs none     | Paid off early | ATT        | Doubly robust (AIPW)         |  -1.3 |   1   |  -3.2 |   0.7 |         nan |
+| Any relief vs none     | Paid off early | ATE        | Doubly robust (AIPW)         |  -0.9 |   1.8 |  -4.5 |   2.7 |         nan |
+| Forbearance vs none    | Default        | ATT        | Doubly robust (AIPW)         |  14.8 |   3.4 |   8.1 |  21.4 |         284 |
 | Forbearance vs none    | Back on track  | ATT        | Doubly robust (AIPW)         | -11.5 |   3.1 | -17.7 |  -5.4 |         284 |
-| Forbearance vs none    | Paid off early | ATT        | Doubly robust (AIPW)         |  -1.6 |   2   |  -5.7 |   2.4 |         284 |
-| Repayment plan vs none | Default        | ATT        | Doubly robust (AIPW)         |  -6.8 |   2.3 | -11.4 |  -2.2 |         425 |
+| Forbearance vs none    | Paid off early | ATT        | Doubly robust (AIPW)         |  -1.6 |   2   |  -5.6 |   2.4 |         284 |
+| Repayment plan vs none | Default        | ATT        | Doubly robust (AIPW)         |  -6.5 |   2.3 | -11.1 |  -2   |         425 |
 | Repayment plan vs none | Back on track  | ATT        | Doubly robust (AIPW)         |   4.6 |   2.6 |  -0.5 |   9.7 |         425 |
 | Repayment plan vs none | Paid off early | ATT        | Doubly robust (AIPW)         |   1.4 |   1.8 |  -2.1 |   4.9 |         425 |
-| Trial plan vs none     | Default        | ATT        | Doubly robust (AIPW)         |  -9.5 |   2.3 | -14.1 |  -4.9 |         639 |
-| Trial plan vs none     | Back on track  | ATT        | Doubly robust (AIPW)         |  16.9 |   2.8 |  11.4 |  22.3 |         639 |
-| Trial plan vs none     | Paid off early | ATT        | Doubly robust (AIPW)         |   1.5 |   4.1 |  -6.6 |   9.6 |         639 |
+| Trial plan vs none     | Default        | ATT        | Doubly robust (AIPW)         |  -9.2 |   2.4 | -13.9 |  -4.5 |         639 |
+| Trial plan vs none     | Back on track  | ATT        | Doubly robust (AIPW)         |  16.7 |   2.9 |  10.9 |  22.4 |         639 |
+| Trial plan vs none     | Paid off early | ATT        | Doubly robust (AIPW)         |   1.2 |   3.8 |  -6.3 |   8.7 |         639 |
 
 ATT = effect for customers who got relief; ATE = effect if everyone in the sample got relief vs nobody.
 
@@ -39,59 +39,59 @@ ATT = effect for customers who got relief; ATE = effect if everyone in the sampl
 
 | feature             |   smd_before |   smd_after |
 |:--------------------|-------------:|------------:|
-| classic_fico        |       -0.17  |       0.004 |
-| orig_ltv            |        0.053 |      -0     |
-| mtm_ltv             |        0.108 |      -0.004 |
-| orig_dti            |        0.147 |       0.004 |
-| current_rate        |       -0.04  |       0.001 |
-| loan_age            |       -0.117 |      -0.002 |
-| months_dq30_prior12 |       -0.011 |      -0.006 |
-| unemp_rate          |        0.009 |      -0     |
-| hpi_change_12m      |       -0.06  |       0.004 |
-| rate_incentive      |       -0.048 |      -0.001 |
-| current_upb         |        0.148 |      -0     |
+| classic_fico        |       -0.17  |       0.005 |
+| orig_ltv            |        0.053 |      -0.009 |
+| mtm_ltv             |        0.108 |      -0.028 |
+| orig_dti            |        0.147 |       0.012 |
+| current_rate        |       -0.04  |       0.003 |
+| loan_age            |       -0.117 |       0.021 |
+| months_dq30_prior12 |       -0.011 |      -0.012 |
+| unemp_rate          |        0.009 |      -0.009 |
+| hpi_change_12m      |       -0.06  |       0.002 |
+| rate_incentive      |       -0.048 |       0.007 |
+| current_upb         |        0.148 |      -0.009 |
 
 ## Heterogeneity: doubly robust effect on default by quintile of predicted effect (1 = largest predicted reduction)
 
-**T-learner** (spread quintile 5 - quintile 1: 29.3 points)
+**T-learner** (spread quintile 5 - quintile 1: 33.4 points)
 
 |   quintile |   predicted |   dr_effect |   se |
 |-----------:|------------:|------------:|-----:|
-|          1 |       -33.6 |       -20.9 |  4   |
-|          2 |       -13.8 |         4.8 |  8.8 |
-|          3 |        -2.2 |        -2.1 |  3.4 |
-|          4 |         8.5 |         2.5 |  4.4 |
-|          5 |        25.7 |         8.4 |  3.6 |
+|          1 |       -33.7 |       -25.5 |  4.3 |
+|          2 |       -13.7 |        13.2 | 10.4 |
+|          3 |        -2   |        -6.1 |  4.7 |
+|          4 |         8.8 |         1.7 |  4.4 |
+|          5 |        25.7 |         7.9 |  4   |
 
-**X-learner** (spread quintile 5 - quintile 1: 29.8 points)
-
-|   quintile |   predicted |   dr_effect |   se |
-|-----------:|------------:|------------:|-----:|
-|          1 |       -29.3 |       -14.3 |  4.6 |
-|          2 |       -13.2 |         4.6 |  8.6 |
-|          3 |        -3.1 |       -10.8 |  4.1 |
-|          4 |         6.7 |        -1.9 |  3.7 |
-|          5 |        21.5 |        15.5 |  3.5 |
-
-**Causal forest** (spread quintile 5 - quintile 1: 36.5 points)
+**X-learner** (spread quintile 5 - quintile 1: 22.9 points)
 
 |   quintile |   predicted |   dr_effect |   se |
 |-----------:|------------:|------------:|-----:|
-|          1 |       -12.8 |       -20.3 |  3.5 |
-|          2 |        -7.6 |         4.8 |  8.7 |
-|          3 |        -3.9 |        -6.9 |  4.4 |
-|          4 |        -0.5 |        -0.4 |  4   |
-|          5 |         4.3 |        16.2 |  3.5 |
+|          1 |       -29.2 |       -10.8 | 10.1 |
+|          2 |       -13.3 |         2.1 |  5.2 |
+|          3 |        -3.1 |       -14.4 |  5.6 |
+|          4 |         6.6 |         3   |  3.7 |
+|          5 |        21.7 |        12.1 |  4.1 |
+
+**Causal forest** (spread quintile 5 - quintile 1: 34.5 points)
+
+|   quintile |   predicted |   dr_effect |   se |
+|-----------:|------------:|------------:|-----:|
+|          1 |       -12.9 |       -18.2 |  4.1 |
+|          2 |        -7.6 |        -3.2 |  4.4 |
+|          3 |        -3.9 |       -12   |  4.2 |
+|          4 |        -0.4 |         9.6 | 10.9 |
+|          5 |         4.3 |        16.3 |  4.1 |
 
 ## Who benefits most (profile by quintile of causal-forest predicted benefit; 1 = most)
 
 |   q |   loans |   risk score (mean) |   credit score |   LTV today |   months late prior year |   unemployment % |   got relief % |
 |----:|--------:|--------------------:|---------------:|------------:|-------------------------:|-----------------:|---------------:|
-|   1 |    1859 |                0.67 |            695 |       87.1  |                     2.22 |             5.8  |          15.44 |
-|   2 |    1859 |                0.55 |            700 |       71.79 |                     2.93 |             5.17 |          14.47 |
-|   3 |    1859 |                0.48 |            699 |       64.79 |                     3.12 |             4.78 |          15.6  |
-|   4 |    1859 |                0.42 |            704 |       61.67 |                     3.16 |             4.51 |          14.33 |
-|   5 |    1859 |                0.36 |            707 |       55.85 |                     3.04 |             4.19 |          13.89 |
+|   1 |    1859 |                0.67 |            695 |       86.88 |                     2.22 |             5.78 |          15.09 |
+|   2 |    1859 |                0.55 |            699 |       71.84 |                     2.93 |             5.16 |          15.27 |
+|   3 |    1859 |                0.48 |            699 |       65.68 |                     3.16 |             4.8  |          15.99 |
+|   4 |    1859 |                0.42 |            705 |       61.56 |                     3.15 |             4.5  |          14.37 |
+|   5 |    1859 |                0.36 |            705 |       55.23 |                     3.01 |             4.21 |          12.89 |
 
 Rank correlation between predicted benefit and risk score: 0.63.
 
@@ -100,25 +100,25 @@ Rank correlation between predicted benefit and risk score: 0.63.
 |   share offered relief % |   Random |   Riskiest first |   Largest predicted benefit first |
 |-------------------------:|---------:|-----------------:|----------------------------------:|
 |                        0 |     40.1 |             40.1 |                              40.1 |
-|                        5 |     40.3 |             38.6 |                              38.8 |
-|                       10 |     39.7 |             37.4 |                              37.7 |
-|                       15 |     39.2 |             36.5 |                              36.9 |
-|                       20 |     39.2 |             35.6 |                              36.2 |
-|                       25 |     39.5 |             35.7 |                              36   |
-|                       30 |     40.4 |             34.6 |                              37.3 |
-|                       35 |     39.8 |             34   |                              37   |
-|                       40 |     39.6 |             32.9 |                              37.3 |
-|                       45 |     39.4 |             32.1 |                              37.3 |
-|                       50 |     39.7 |             33.8 |                              36.5 |
-|                       55 |     39.1 |             33.2 |                              35.1 |
-|                       60 |     38.5 |             33.8 |                              36   |
-|                       65 |     38   |             33.9 |                              35.2 |
-|                       70 |     38.7 |             34.4 |                              34.9 |
-|                       75 |     38.5 |             34.9 |                              35.5 |
-|                       80 |     39.3 |             35.6 |                              35.5 |
-|                       85 |     38.9 |             36.2 |                              35.5 |
-|                       90 |     38.3 |             38.1 |                              36.7 |
-|                       95 |     37.9 |             38.6 |                              37.6 |
-|                      100 |     38.7 |             38.7 |                              38.7 |
+|                        5 |     40.4 |             38.6 |                              39   |
+|                       10 |     39.8 |             37.8 |                              37.4 |
+|                       15 |     39.5 |             36.7 |                              36.7 |
+|                       20 |     39.3 |             35.7 |                              36.6 |
+|                       25 |     39.3 |             35.8 |                              36.4 |
+|                       30 |     41.4 |             34.8 |                              36.3 |
+|                       35 |     40.9 |             34.2 |                              35.8 |
+|                       40 |     41.1 |             32.8 |                              35.8 |
+|                       45 |     41   |             32.4 |                              35.4 |
+|                       50 |     41.2 |             32.7 |                              35.8 |
+|                       55 |     40.8 |             32.2 |                              35.2 |
+|                       60 |     40.5 |             32.9 |                              33.5 |
+|                       65 |     39.7 |             32.9 |                              35.5 |
+|                       70 |     40.5 |             33.2 |                              35.2 |
+|                       75 |     40.2 |             34.7 |                              35   |
+|                       80 |     41   |             35.4 |                              35.5 |
+|                       85 |     40.7 |             35.7 |                              35.7 |
+|                       90 |     39.8 |             37.8 |                              36.6 |
+|                       95 |     38.9 |             38   |                              37.7 |
+|                      100 |     38.4 |             38.4 |                              38.4 |
 
-Today's relief rate in this sample: 14.8%. Default rate at that share: Random 39.3%, Riskiest first 36.6%, Largest predicted benefit first 36.9%.
+Today's relief rate in this sample: 14.8%. Default rate at that share: Random 39.5%, Riskiest first 36.8%, Largest predicted benefit first 36.7%.

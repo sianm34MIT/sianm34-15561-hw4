@@ -1,25 +1,25 @@
 comparison,outcome,estimand,method,est,se,lo,hi,n_treated
 Any relief vs none,Default,ATT,Naive difference,-0.0442,,,,
-Any relief vs none,Default,ATT,Regression adjustment,-0.0429,,,,
-Any relief vs none,Default,ATT,Inverse-propensity weighting,-0.0499,,,,
-Any relief vs none,Default,ATT,Doubly robust (AIPW),-0.044,0.0152,-0.0737,-0.0143,
-Any relief vs none,Default,ATE,Doubly robust (AIPW),-0.0145,0.0238,-0.0612,0.0322,
+Any relief vs none,Default,ATT,Regression adjustment,-0.0433,,,,
+Any relief vs none,Default,ATT,Inverse-propensity weighting,-0.0465,,,,
+Any relief vs none,Default,ATT,Doubly robust (AIPW),-0.0434,0.0153,-0.0733,-0.0135,
+Any relief vs none,Default,ATE,Doubly robust (AIPW),-0.0172,0.0276,-0.0713,0.037,
 Any relief vs none,Back on track,ATT,Naive difference,0.0761,,,,
-Any relief vs none,Back on track,ATT,Regression adjustment,0.0829,,,,
-Any relief vs none,Back on track,ATT,Inverse-propensity weighting,0.0845,,,,
-Any relief vs none,Back on track,ATT,Doubly robust (AIPW),0.0841,0.0159,0.0529,0.1154,
-Any relief vs none,Back on track,ATE,Doubly robust (AIPW),0.0583,0.0194,0.0203,0.0964,
+Any relief vs none,Back on track,ATT,Regression adjustment,0.0826,,,,
+Any relief vs none,Back on track,ATT,Inverse-propensity weighting,0.084,,,,
+Any relief vs none,Back on track,ATT,Doubly robust (AIPW),0.0841,0.016,0.0527,0.1155,
+Any relief vs none,Back on track,ATE,Doubly robust (AIPW),0.0576,0.024,0.0105,0.1047,
 Any relief vs none,Paid off early,ATT,Naive difference,-0.022,,,,
-Any relief vs none,Paid off early,ATT,Regression adjustment,-0.0074,,,,
-Any relief vs none,Paid off early,ATT,Inverse-propensity weighting,-0.0085,,,,
-Any relief vs none,Paid off early,ATT,Doubly robust (AIPW),-0.0094,0.0097,-0.0285,0.0096,
-Any relief vs none,Paid off early,ATE,Doubly robust (AIPW),-0.0202,0.0123,-0.0442,0.0039,
-Forbearance vs none,Default,ATT,Doubly robust (AIPW),0.1489,0.034,0.0823,0.2156,284.0
-Forbearance vs none,Back on track,ATT,Doubly robust (AIPW),-0.1154,0.0312,-0.1766,-0.0543,284.0
-Forbearance vs none,Paid off early,ATT,Doubly robust (AIPW),-0.0165,0.0205,-0.0566,0.0237,284.0
-Repayment plan vs none,Default,ATT,Doubly robust (AIPW),-0.0681,0.0233,-0.1138,-0.0225,425.0
-Repayment plan vs none,Back on track,ATT,Doubly robust (AIPW),0.046,0.0261,-0.0052,0.0972,425.0
-Repayment plan vs none,Paid off early,ATT,Doubly robust (AIPW),0.014,0.0179,-0.0211,0.049,425.0
-Trial plan vs none,Default,ATT,Doubly robust (AIPW),-0.0946,0.0235,-0.1407,-0.0486,639.0
-Trial plan vs none,Back on track,ATT,Doubly robust (AIPW),0.1687,0.0278,0.1141,0.2232,639.0
-Trial plan vs none,Paid off early,ATT,Doubly robust (AIPW),0.015,0.0411,-0.0656,0.0957,639.0
+Any relief vs none,Paid off early,ATT,Regression adjustment,-0.0072,,,,
+Any relief vs none,Paid off early,ATT,Inverse-propensity weighting,-0.0092,,,,
+Any relief vs none,Paid off early,ATT,Doubly robust (AIPW),-0.0127,0.0099,-0.032,0.0066,
+Any relief vs none,Paid off early,ATE,Doubly robust (AIPW),-0.0089,0.0184,-0.0449,0.027,
+Forbearance vs none,Default,ATT,Doubly robust (AIPW),0.1478,0.0339,0.0813,0.2143,284.0
+Forbearance vs none,Back on track,ATT,Doubly robust (AIPW),-0.1154,0.0315,-0.1771,-0.0536,284.0
+Forbearance vs none,Paid off early,ATT,Doubly robust (AIPW),-0.0158,0.0203,-0.0556,0.024,284.0
+Repayment plan vs none,Default,ATT,Doubly robust (AIPW),-0.0654,0.0232,-0.1109,-0.0198,425.0
+Repayment plan vs none,Back on track,ATT,Doubly robust (AIPW),0.0462,0.0261,-0.005,0.0974,425.0
+Repayment plan vs none,Paid off early,ATT,Doubly robust (AIPW),0.0139,0.0179,-0.0212,0.049,425.0
+Trial plan vs none,Default,ATT,Doubly robust (AIPW),-0.0919,0.0239,-0.1388,-0.045,639.0
+Trial plan vs none,Back on track,ATT,Doubly robust (AIPW),0.1666,0.0292,0.1093,0.2238,639.0
+Trial plan vs none,Paid off early,ATT,Doubly robust (AIPW),0.0117,0.0383,-0.0633,0.0867,639.0

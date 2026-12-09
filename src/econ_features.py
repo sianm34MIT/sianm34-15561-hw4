@@ -126,6 +126,8 @@ def add_econ_features(c: pd.DataFrame, panels=None) -> pd.DataFrame:
     """Add the ECON_FEATURES columns to a cohort, as known at entry.
 
     Origination month is taken as two months before the first payment.
+    If the origination quarter's house price index was not yet
+    published at entry, the change since origination is set to 0.
     House price changes are proportions (0.10 = +10%); mtm_ltv is in
     percent; unemp_rate is in percent and unemp_change_12m and
     rate_incentive in percentage points. Unknown states get NaN.
@@ -153,6 +155,10 @@ def add_econ_features(c: pd.DataFrame, panels=None) -> pd.DataFrame:
 
     hpi_orig = _lookup(hq, st, orig_q, asof=False)
     hpi_now = _lookup(hk, st, entry, asof=True)
+    # No look-ahead: if the origination quarter's index was not yet published at entry,
+    # the latest published index is the best known value, so the change since origination is 0.
+    orig_published = (orig_q + HPI_LAG_MONTHS <= entry).to_numpy(dtype=bool, na_value=False)
+    hpi_orig = np.where(orig_published, hpi_orig, hpi_now)
     hpi_12 = _lookup(hk, st, entry - 12, asof=True)
     c["hpi_change_since_orig"] = hpi_now / hpi_orig - 1
     value_orig = c["orig_upb"].astype(float) / (c["orig_ltv"].astype(float) / 100)

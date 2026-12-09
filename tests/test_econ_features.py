@@ -59,3 +59,12 @@ def test_rate_incentive_and_unknown_state(panels):
     r = F.add_econ_features(pd.concat([loan("2016-07-01"), loan("2016-07-01", state="ZZ")]), panels)
     assert r["rate_incentive"].tolist() == [1.0, 1.0]
     assert np.isnan(r["mtm_ltv"].iloc[1]) and np.isnan(r["unemp_rate"].iloc[1])
+
+
+def test_origination_index_not_used_before_publication(panels):
+    # originated Jan 2016 (Q1 2016 index 110, published ~June 2016); late by April 2016.
+    # At entry only the 2015 index (100) is known, so the known change since origination is 0, not -9%.
+    d = loan("2016-04-01").assign(first_payment_date=pd.Timestamp("2016-03-01"))
+    r = F.add_econ_features(d, panels).iloc[0]
+    assert r["hpi_change_since_orig"] == pytest.approx(0.0)
+    assert r["mtm_ltv"] == pytest.approx(100 * 171600 / 200000)

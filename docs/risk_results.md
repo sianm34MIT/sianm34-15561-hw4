@@ -15,61 +15,61 @@ Tuning: train on entries 1999-2012, choose settings on 2013-2016. **Rolling** de
 | design   | segment          | model                        |   loans |   default_rate |   mean_pred |   roc_auc |   pr_auc |   brier |   capture_top10 |   capture_top20 |
 |:---------|:-----------------|:-----------------------------|--------:|---------------:|------------:|----------:|---------:|--------:|----------------:|----------------:|
 | rolling  | All test (2017+) | Rule (non-AI)                |   29262 |           25.6 |        52.8 |     0.469 |    0.242 |  0.27   |             9.5 |            17.6 |
-| rolling  | All test (2017+) | Rule + house prices (non-AI) |   29262 |           25.6 |        50.7 |     0.513 |    0.265 |  0.2553 |            12.3 |            22.4 |
+| rolling  | All test (2017+) | Rule + house prices (non-AI) |   29262 |           25.6 |        50.6 |     0.517 |    0.267 |  0.2549 |            11.3 |            22.4 |
 | rolling  | All test (2017+) | Logistic regression          |   29262 |           25.6 |        21.6 |     0.561 |    0.331 |  0.1991 |            15.7 |            27.9 |
-| rolling  | All test (2017+) | LightGBM, loan data only     |   29262 |           25.6 |        29.2 |     0.566 |    0.313 |  0.2038 |            14.4 |            26.8 |
-| rolling  | All test (2017+) | LightGBM + economic data     |   29262 |           25.6 |        29.6 |     0.554 |    0.32  |  0.1935 |            15.3 |            26.2 |
+| rolling  | All test (2017+) | LightGBM, loan data only     |   29262 |           25.6 |        29.5 |     0.569 |    0.314 |  0.2021 |            14.7 |            26.8 |
+| rolling  | All test (2017+) | LightGBM + economic data     |   29262 |           25.6 |        29.9 |     0.556 |    0.32  |  0.194  |            15.4 |            25.8 |
 | rolling  | 2017-2019        | Rule (non-AI)                |    6157 |           29.1 |        54.6 |     0.476 |    0.28  |  0.2758 |            12.4 |            21.1 |
-| rolling  | 2017-2019        | Rule + house prices (non-AI) |    6157 |           29.1 |        54.5 |     0.503 |    0.294 |  0.271  |            10.8 |            20.4 |
-| rolling  | 2017-2019        | Logistic regression          |    6157 |           29.1 |        37.2 |     0.654 |    0.454 |  0.2083 |            19.5 |            33.2 |
-| rolling  | 2017-2019        | LightGBM, loan data only     |    6157 |           29.1 |        50.3 |     0.597 |    0.362 |  0.2561 |            14   |            27.2 |
-| rolling  | 2017-2019        | LightGBM + economic data     |    6157 |           29.1 |        36.6 |     0.642 |    0.443 |  0.1998 |            18.9 |            33.9 |
+| rolling  | 2017-2019        | Rule + house prices (non-AI) |    6157 |           29.1 |        54.5 |     0.503 |    0.294 |  0.2708 |            10.8 |            20.4 |
+| rolling  | 2017-2019        | Logistic regression          |    6157 |           29.1 |        37.2 |     0.654 |    0.454 |  0.2084 |            19.4 |            33   |
+| rolling  | 2017-2019        | LightGBM, loan data only     |    6157 |           29.1 |        49.7 |     0.599 |    0.361 |  0.2529 |            13.8 |            27   |
+| rolling  | 2017-2019        | LightGBM + economic data     |    6157 |           29.1 |        36.6 |     0.644 |    0.444 |  0.1998 |            18.9 |            33.9 |
 | rolling  | 2020-2022        | Rule (non-AI)                |   18927 |           24.1 |        54.4 |     0.466 |    0.228 |  0.2787 |             8.8 |            17.1 |
-| rolling  | 2020-2022        | Rule + house prices (non-AI) |   18927 |           24.1 |        51.7 |     0.518 |    0.246 |  0.2587 |            10.5 |            20.3 |
-| rolling  | 2020-2022        | Logistic regression          |   18927 |           24.1 |        15.5 |     0.52  |    0.274 |  0.195  |            13.7 |            24.2 |
-| rolling  | 2020-2022        | LightGBM, loan data only     |   18927 |           24.1 |        21.8 |     0.549 |    0.286 |  0.1873 |            14.3 |            25.3 |
-| rolling  | 2020-2022        | LightGBM + economic data     |   18927 |           24.1 |        27.7 |     0.522 |    0.263 |  0.1892 |            12.1 |            22.5 |
+| rolling  | 2020-2022        | Rule + house prices (non-AI) |   18927 |           24.1 |        51.6 |     0.521 |    0.247 |  0.2581 |            10.5 |            20.3 |
+| rolling  | 2020-2022        | Logistic regression          |   18927 |           24.1 |        15.6 |     0.52  |    0.274 |  0.195  |            13.7 |            24.2 |
+| rolling  | 2020-2022        | LightGBM, loan data only     |   18927 |           24.1 |        22.6 |     0.554 |    0.289 |  0.1858 |            14.1 |            25.7 |
+| rolling  | 2020-2022        | LightGBM + economic data     |   18927 |           24.1 |        28.1 |     0.523 |    0.263 |  0.19   |            11.3 |            22.5 |
 | rolling  | 2023+            | Rule (non-AI)                |    4178 |           27.7 |        44.8 |     0.482 |    0.268 |  0.2296 |             7.2 |            16.1 |
-| rolling  | 2023+            | Rule + house prices (non-AI) |    4178 |           27.7 |        42.5 |     0.5   |    0.277 |  0.2249 |             8.3 |            19.1 |
-| rolling  | 2023+            | Logistic regression          |    4178 |           27.7 |        28.6 |     0.561 |    0.327 |  0.2052 |            13.7 |            26   |
-| rolling  | 2023+            | LightGBM, loan data only     |    4178 |           27.7 |        35.4 |     0.563 |    0.332 |  0.2118 |            14.2 |            25.9 |
-| rolling  | 2023+            | LightGBM + economic data     |    4178 |           27.7 |        29.6 |     0.557 |    0.328 |  0.2034 |            13.7 |            25.8 |
+| rolling  | 2023+            | Rule + house prices (non-AI) |    4178 |           27.7 |        42.5 |     0.501 |    0.278 |  0.225  |             8.3 |            19.1 |
+| rolling  | 2023+            | Logistic regression          |    4178 |           27.7 |        28.6 |     0.561 |    0.328 |  0.2052 |            13.7 |            25.9 |
+| rolling  | 2023+            | LightGBM, loan data only     |    4178 |           27.7 |        34.7 |     0.565 |    0.333 |  0.2109 |            14.1 |            26.6 |
+| rolling  | 2023+            | LightGBM + economic data     |    4178 |           27.7 |        29.7 |     0.559 |    0.328 |  0.2035 |            13.6 |            25.8 |
 | fixed    | All test (2017+) | Rule (non-AI)                |   29262 |           25.6 |        55.1 |     0.468 |    0.243 |  0.2824 |             9.6 |            17.8 |
-| fixed    | All test (2017+) | Rule + house prices (non-AI) |   29262 |           25.6 |        53.5 |     0.514 |    0.261 |  0.2681 |            10.6 |            20.7 |
-| fixed    | All test (2017+) | Logistic regression          |   29262 |           25.6 |        23.8 |     0.558 |    0.329 |  0.1965 |            15.9 |            28   |
-| fixed    | All test (2017+) | LightGBM, loan data only     |   29262 |           25.6 |        47.1 |     0.538 |    0.286 |  0.2511 |            12.2 |            22.5 |
-| fixed    | All test (2017+) | LightGBM + economic data     |   29262 |           25.6 |        36.6 |     0.539 |    0.29  |  0.2102 |            12.4 |            22.8 |
+| fixed    | All test (2017+) | Rule + house prices (non-AI) |   29262 |           25.6 |        53.4 |     0.516 |    0.261 |  0.2676 |            10.6 |            20.7 |
+| fixed    | All test (2017+) | Logistic regression          |   29262 |           25.6 |        23.9 |     0.558 |    0.329 |  0.1966 |            15.9 |            28   |
+| fixed    | All test (2017+) | LightGBM, loan data only     |   29262 |           25.6 |        45.4 |     0.544 |    0.293 |  0.2416 |            13   |            23.2 |
+| fixed    | All test (2017+) | LightGBM + economic data     |   29262 |           25.6 |        36.6 |     0.539 |    0.291 |  0.2107 |            12.2 |            23   |
 | fixed    | 2017-2019        | Rule (non-AI)                |    6157 |           29.1 |        53.6 |     0.476 |    0.28  |  0.2707 |            12.4 |            21.1 |
-| fixed    | 2017-2019        | Rule + house prices (non-AI) |    6157 |           29.1 |        53.5 |     0.502 |    0.294 |  0.2659 |            10.8 |            20.4 |
-| fixed    | 2017-2019        | Logistic regression          |    6157 |           29.1 |        36.3 |     0.654 |    0.456 |  0.1999 |            19.2 |            33.5 |
-| fixed    | 2017-2019        | LightGBM, loan data only     |    6157 |           29.1 |        45.4 |     0.609 |    0.383 |  0.232  |            15.5 |            28.1 |
-| fixed    | 2017-2019        | LightGBM + economic data     |    6157 |           29.1 |        35.9 |     0.642 |    0.441 |  0.199  |            18.5 |            33.2 |
+| fixed    | 2017-2019        | Rule + house prices (non-AI) |    6157 |           29.1 |        53.5 |     0.504 |    0.294 |  0.2657 |            10.8 |            20.4 |
+| fixed    | 2017-2019        | Logistic regression          |    6157 |           29.1 |        36.4 |     0.654 |    0.456 |  0.2    |            19.3 |            33.5 |
+| fixed    | 2017-2019        | LightGBM, loan data only     |    6157 |           29.1 |        44.3 |     0.613 |    0.393 |  0.2265 |            17   |            28.7 |
+| fixed    | 2017-2019        | LightGBM + economic data     |    6157 |           29.1 |        35.9 |     0.641 |    0.442 |  0.1991 |            18.5 |            32.6 |
 | fixed    | 2020-2022        | Rule (non-AI)                |   18927 |           24.1 |        55.7 |     0.466 |    0.228 |  0.2877 |             8.8 |            17.1 |
-| fixed    | 2020-2022        | Rule + house prices (non-AI) |   18927 |           24.1 |        53.4 |     0.517 |    0.246 |  0.269  |            10.5 |            20.3 |
-| fixed    | 2020-2022        | Logistic regression          |   18927 |           24.1 |        18.7 |     0.52  |    0.274 |  0.1918 |            13.8 |            23.7 |
-| fixed    | 2020-2022        | LightGBM, loan data only     |   18927 |           24.1 |        47.5 |     0.509 |    0.247 |  0.2578 |            10.6 |            20   |
-| fixed    | 2020-2022        | LightGBM + economic data     |   18927 |           24.1 |        37.4 |     0.504 |    0.243 |  0.2138 |            10.1 |            19.3 |
+| fixed    | 2020-2022        | Rule + house prices (non-AI) |   18927 |           24.1 |        53.3 |     0.519 |    0.246 |  0.2683 |            10.5 |            20.3 |
+| fixed    | 2020-2022        | Logistic regression          |   18927 |           24.1 |        18.7 |     0.52  |    0.274 |  0.1918 |            13.9 |            23.7 |
+| fixed    | 2020-2022        | LightGBM, loan data only     |   18927 |           24.1 |        45.5 |     0.515 |    0.253 |  0.2461 |            11.2 |            20.7 |
+| fixed    | 2020-2022        | LightGBM + economic data     |   18927 |           24.1 |        37.4 |     0.504 |    0.244 |  0.2146 |             9.9 |            19.5 |
 | fixed    | 2023+            | Rule (non-AI)                |    4178 |           27.7 |        54.4 |     0.495 |    0.277 |  0.274  |            10.2 |            20.7 |
-| fixed    | 2023+            | Rule + house prices (non-AI) |    4178 |           27.7 |        53.6 |     0.498 |    0.277 |  0.2671 |             7   |            15.5 |
+| fixed    | 2023+            | Rule + house prices (non-AI) |    4178 |           27.7 |        53.5 |     0.499 |    0.277 |  0.2668 |             7   |            15.5 |
 | fixed    | 2023+            | Logistic regression          |    4178 |           27.7 |        30.6 |     0.552 |    0.321 |  0.2114 |            13.2 |            24.1 |
-| fixed    | 2023+            | LightGBM, loan data only     |    4178 |           27.7 |        47.4 |     0.574 |    0.33  |  0.2456 |            13.2 |            25.4 |
-| fixed    | 2023+            | LightGBM + economic data     |    4178 |           27.7 |        34.4 |     0.565 |    0.328 |  0.2086 |            13.6 |            25.3 |
+| fixed    | 2023+            | LightGBM, loan data only     |    4178 |           27.7 |        46.2 |     0.574 |    0.331 |  0.2404 |            12.7 |            24.9 |
+| fixed    | 2023+            | LightGBM + economic data     |    4178 |           27.7 |        34.3 |     0.566 |    0.33  |  0.2081 |            14   |            26.2 |
 
 ## Tuning (validation ROC-AUC)
 
 | model   | setting                             |   val_roc_auc |
 |:--------|:------------------------------------|--------------:|
-| logit   | C=0.01                              |        0.6788 |
-| logit   | C=0.1                               |        0.6762 |
-| logit   | C=1.0                               |        0.6748 |
-| lgbm    | leaves=15, min_child=50, trees=159  |        0.67   |
-| lgbm    | leaves=15, min_child=200, trees=182 |        0.6728 |
-| lgbm    | leaves=31, min_child=50, trees=144  |        0.6709 |
-| lgbm    | leaves=31, min_child=200, trees=143 |        0.6715 |
-| lgbm    | leaves=63, min_child=50, trees=77   |        0.6645 |
-| lgbm    | leaves=63, min_child=200, trees=140 |        0.6708 |
+| logit   | C=0.01                              |        0.679  |
+| logit   | C=0.1                               |        0.6763 |
+| logit   | C=1.0                               |        0.6751 |
+| lgbm    | leaves=15, min_child=50, trees=187  |        0.6707 |
+| lgbm    | leaves=15, min_child=200, trees=169 |        0.671  |
+| lgbm    | leaves=31, min_child=50, trees=187  |        0.6718 |
+| lgbm    | leaves=31, min_child=200, trees=149 |        0.6724 |
+| lgbm    | leaves=63, min_child=50, trees=82   |        0.6688 |
+| lgbm    | leaves=63, min_child=200, trees=121 |        0.6716 |
 
-Chosen: logistic regression C = 0.01; LightGBM 15 leaves, min child 200, 182 trees.
+Chosen: logistic regression C = 0.01; LightGBM 31 leaves, min child 200, 149 trees.
 
 ## Rule-based score lookup (fixed design, fitted on 1999-2016)
 
@@ -77,11 +77,11 @@ Points: credit score <620 = 2, 620-679 = 1; original LTV >90 = 2, 80-90 = 1; 3+ 
 
 |   rule points |   rule |   rule + house prices |
 |--------------:|-------:|----------------------:|
-|             0 |  0.609 |                 0.531 |
+|             0 |  0.609 |                 0.528 |
 |             1 |  0.529 |                 0.542 |
-|             2 |  0.507 |                 0.535 |
+|             2 |  0.507 |                 0.536 |
 |             3 |  0.477 |                 0.509 |
-|             4 |  0.452 |                 0.529 |
+|             4 |  0.452 |                 0.528 |
 |             5 |  0.4   |                 0.614 |
 |             6 |  1     |                 1     |
 
@@ -89,15 +89,15 @@ Points: credit score <620 = 2, 620-679 = 1; original LTV >90 = 2, 80-90 = 1; 3+ 
 
 |                                      |   mean |contribution| |
 |:-------------------------------------|----------------------:|
-| State house prices, last 12 months   |                0.5428 |
-| Months late in prior year            |                0.1971 |
-| Loan-to-value today (house prices)   |                0.1925 |
-| Combined LTV at origination          |                0.0904 |
-| State                                |                0.0888 |
-| Interest rate at entry               |                0.081  |
-| In plan month before                 |                0.0773 |
-| Number of borrowers                  |                0.0732 |
-| Loan rate minus market rate          |                0.0628 |
-| State house prices since origination |                0.0497 |
-| Loan age at entry                    |                0.0479 |
-| Disaster flag                        |                0.0466 |
+| State house prices, last 12 months   |                0.5485 |
+| Loan-to-value today (house prices)   |                0.1975 |
+| Months late in prior year            |                0.1909 |
+| State                                |                0.0892 |
+| Combined LTV at origination          |                0.0887 |
+| In plan month before                 |                0.0811 |
+| Interest rate at entry               |                0.0765 |
+| Number of borrowers                  |                0.0746 |
+| Loan rate minus market rate          |                0.0637 |
+| State house prices since origination |                0.0619 |
+| Loan age at entry                    |                0.0489 |
+| Disaster flag                        |                0.0429 |

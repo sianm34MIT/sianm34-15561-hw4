@@ -32,6 +32,26 @@ BLUE, ORANGE, AQUA, YELLOW = "#257de0", "#f47230", "#00b894", "#f2a600"
 RED = "#ec4647"
 
 
+def prior_max_dq(loan_id: pd.Series, dq: pd.Series) -> pd.Series:
+    """Return each loan's worst delinquency status before this month.
+
+    Months with unknown status (NaN) do not reset the history: the
+    worst status seen so far carries forward through them, so a loan
+    is "newly 60+ days late" only the first time it ever reaches it.
+
+    Args:
+        loan_id (pd.Series): Loan ID per row; rows sorted by loan, then
+            month.
+        dq (pd.Series): Months delinquent per row (float; NaN unknown).
+
+    Returns:
+        pd.Series: Highest status in earlier months of the same loan;
+            0 for a loan's first month.
+    """
+    worst = dq.groupby(loan_id).cummax().groupby(loan_id).ffill()
+    return worst.groupby(loan_id).shift().fillna(0)
+
+
 def monthly(year: int) -> pd.DataFrame:
     """Count distress, relief and credit events per month for a vintage.
 
@@ -53,7 +73,7 @@ def monthly(year: int) -> pd.DataFrame:
     dq = pd.to_numeric(p["delinquency_status"], errors="coerce").where(p["delinquency_status"] != "RA", 99)
     bap = p["borrower_assistance_plan"]
     prev_bap = bap.groupby(p["loan_id"]).shift()
-    prev_dq = dq.groupby(p["loan_id"]).cummax().groupby(p["loan_id"]).shift().fillna(0)
+    prev_dq = prior_max_dq(p["loan_id"], dq)
 
     d = pd.DataFrame({
         "period": p["period"],
