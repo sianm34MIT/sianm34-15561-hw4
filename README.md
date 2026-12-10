@@ -11,7 +11,7 @@ Prepared for JPMorgan Chase leadership as evidence for the Adaptive Installment 
 
 Independent MIT student project; not produced by, endorsed by or affiliated with JPMorgan Chase.
 
-> **Status:** risk models (Phase 3) and relief effects (Phase 4) done and on the webpage. Still to do: placebo test, implications and pilot sizing, final checks.
+> **Status:** risk models, relief effects, credibility checks (placebo, E-values, stability, fairness slices), implications and pilot sizing are done.
 
 - Project brief: [`PROJECT_BRIEF.md`](PROJECT_BRIEF.md)
 - Plan and phases: [`PROJECT_PLAN.md`](PROJECT_PLAN.md)
@@ -60,6 +60,9 @@ python src/econ_data.py                           # public FRED series -> data/e
 python src/models_risk.py                         # risk models -> docs/risk_results.md, risk_metrics.csv, figures/risk_models.png
 python src/relief_summary.py                      # first relief comparison -> docs/relief_summary.md/.csv
 python src/relief_effects.py                      # Phase 4 relief effects -> docs/relief_effects.md/.csv, figures/relief_effects.png (several minutes)
+python src/relief_checks.py                       # placebo, E-values, stability, fairness slices -> docs/relief_checks.md/.csv
+python src/pilot_power.py                         # pilot sizing -> docs/pilot_power.md/.csv (no data needed)
+python src/site_facts.py                          # context figures quoted on the webpage -> docs/site_facts.md
 python scripts/build_site.py --serve 8765         # build the webpage into _site/ and preview it at http://localhost:8765
 ```
 
@@ -76,6 +79,9 @@ Steps run in this order: each reads the outputs of the ones before it. Random se
 | 4 Chart notes | 2017 hurricane share of new late loans | one-off check of `cohort.parquet` by state and month (described in `docs/decisions.md`) | n/a |
 | 5 Results: risk models | ROC-AUC by era, defaults caught, calibration, importance | `src/models_risk.py` | `figures/risk_models.png`, `docs/risk_results.md` |
 | 5 Results: relief | Overlap, effect estimates, who benefits, targeting | `src/relief_effects.py` | `figures/relief_effects.png`, `docs/relief_effects.md` |
+| 5 Results: three checks; 8 Limits; 10 pilot fairness note | Placebo, E-values, stability by period and loan age, fairness slices | `src/relief_checks.py` | `docs/relief_checks.md`, `docs/relief_checks.csv` |
+| 5 Results: underwater KPI, post-2020 foreclosure share | Default rate underwater vs not; strict vs broad default, 2017+ | `src/site_facts.py` | `docs/site_facts.md` |
+| 10 Implications | Pilot sizing table; targeting and effect figures from Results | `src/pilot_power.py`, `src/relief_effects.py` | `docs/pilot_power.md`, `docs/relief_effects.md` |
 | 6 Study design, 7 Models | Definitions and model choices | `src/build_cohort.py`, `src/models_risk.py`, `src/relief_effects.py` | `docs/data_dictionary.md`, `docs/decisions.md` |
 
 ### Code map
@@ -92,6 +98,9 @@ Steps run in this order: each reads the outputs of the ones before it. Random se
 | `src/models_risk.py` | Rule-based baselines, logistic regression and LightGBM risk models, out-of-time evaluation |
 | `src/relief_summary.py` | First relief comparison within risk bands, with bootstrap ranges |
 | `src/relief_effects.py` | Propensity, doubly robust effects, balance, T-/X-learner and causal forest, targeting curves |
+| `src/relief_checks.py` | Credibility checks: placebo outcome, E-values, stability by period and vintage, fairness slices of a riskiest-first policy |
+| `src/pilot_power.py` | Accounts per arm for a randomized relief pilot (two-proportion test) |
+| `src/site_facts.py` | Context figures quoted on the webpage (underwater default rate, foreclosure share after 2017) |
 | `scripts/make_synthetic.py` | Made-up data in the Freddie Mac layout with planted effects |
 | `scripts/build_site.py` | Assemble and preview the webpage |
 | `tests/` | Unit tests: loader, cohort rules, no look-ahead, features, models, estimators (checked against simulated data with a known effect), synthetic data |

@@ -29,7 +29,7 @@
     <h1>Who does payment relief actually help?</h1>
     <div class="rule"></div>
     <p class="hero-lede">A proof point for Jamie Dimon and the JPMorgan Chase leadership team. The Adaptive Installment Credit proposal would use machine learning to offer each Chase card installment customer who falls behind the relief most likely to keep them repaying: fewer defaults, missed payments and collection costs, and more customers back on track. Before a pilot, we test its two core claims on 28 years of public US mortgage data: does relief help, and can a model tell who it helps most?</p>
-    <p class="hero-meta">28 origination years <span class="dot">•</span> 1.375M loans <span class="dot">•</span> 76M loan-months <span class="dot">•</span> <span class="pill warn">Draft · relief results</span></p>
+    <p class="hero-meta">28 origination years <span class="dot">•</span> 1.375M loans <span class="dot">•</span> 76M loan-months <span class="dot">•</span> <span class="pill">December 2026</span></p>
     <div class="hero-nav">
       <a class="btn btn-primary" href="#summary">Summary</a>
       <a class="btn btn-ghost" href="#problem">The question</a>
@@ -106,7 +106,7 @@
       </ul></div>
     <div class="callout impl"><h3>What it means</h3>
       <p>For JPMorgan Chase, the evidence supports the Adaptive Installment Credit proposal's two claims: relief is linked to fewer defaults and more customers repaying, and the benefit is very uneven. Aiming relief at the customers most likely to default, and offering plans that end in new loan terms or a catch-up schedule rather than a pause alone, should do more for losses, collection costs and retention than offering the same help to everyone.</p>
-      <p><b>How sure are we?</b> These gaps are well beyond chance, but this is not an experiment. We adjusted for everything known when customers fell behind, and the two groups then match on all of it, yet lenders chose who got relief, so differences the data cannot see may remain. A small randomized pilot on Chase's card installment portfolio, as the proposal plans, is the way to confirm the effect before rollout.</p></div>
+      <p><b>How sure are we?</b> These gaps are well beyond chance, but this is not an experiment. We adjusted for everything known when customers fell behind, and the two groups then match on all of it, yet lenders chose who got relief, so differences the data cannot see may remain. We ran three extra checks. A placebo test passed: the method finds no "effect" of relief on payment history from before relief began. But a hidden factor such as job loss only about 1.5 times as strong as the ones we measured could explain the default result away, and the default reduction is concentrated in older, riskier loans and in 2014-2015; for loans made since 2009 the clear benefit is more customers getting back on track. A small randomized pilot on Chase's card installment portfolio, as the proposal plans, is the way to confirm the effect before rollout.</p></div>
   </div>
 </section>
 
@@ -170,7 +170,7 @@
     <p>Before modelling, we charted distress, relief and serious credit events by month across all 28 origination years.</p></div>
   <div class="panel">
     <figure>
-      <img src="figures/timeseries_relief.png" alt="Four stacked line charts, 2000 to 2026. Panel 1: the share of loans 60 or more days late rises to about 3.5% in 2010 to 2013 and spikes to about 4% in 2020, when forbearance also spikes. Panel 2: relief starts are mostly modifications after 2008, a mix of plans from 2014, and a forbearance surge in April 2020. Panel 3: foreclosure and short-sale events peak in 2011 to 2013 and are near zero after 2020. Panel 4: the share of newly delinquent loans already in a relief plan is under 10% from 2014 to 2019 and about 95% in mid-2020." loading="lazy">
+      <img src="figures/timeseries_relief.png" alt="Four stacked line charts, 2000 to 2026. Panel 1: the share of loans 60 or more days late rises to about 3.5% in 2010 to 2013 and spikes to about 4% in 2020, when forbearance also spikes. Panel 2: relief starts are mostly modifications after 2008, a mix of plans from 2014, and a forbearance surge in April 2020. Panel 3: foreclosure and short-sale events peak in 2011 to 2013 and are near zero after 2020. Panel 4: the share of newly delinquent loans already in a relief plan is mostly under 10% from 2014 to 2019, apart from a spike to about 68% after the late-2017 hurricanes, and about 95% in mid-2020." loading="lazy">
       <figcaption>Freddie Mac SFLLD samples, all origination years, weighted to true loan counts. Grey bands: post-2008 crisis and COVID.</figcaption>
       <ul class="fignotes">
         <li><b>Chart 2, from 2014:</b> repayment, trial and forbearance plans were only recorded from January 2014 (dashed line), so they appear to start then. They existed before; the 2014-2015 level reflects the backlog of loans still behind after the 2008 crisis.</li>
@@ -199,11 +199,11 @@
     <div class="kpi"><span class="label">Best ranking, 2017-2019</span><span class="value">0.65</span><span class="sub">ROC-AUC, logistic regression (rule: 0.48)</span></div>
     <div class="kpi"><span class="label">Defaults caught, riskiest 20%</span><span class="value">33%</span><span class="sub">2017-2019, logistic regression (rule: 21%)</span></div>
     <div class="kpi"><span class="label">Underwater borrowers</span><span class="value">2&times;</span><span class="sub">default rate, 65% vs 34% (2014-2019)</span></div>
-    <div class="kpi"><span class="label">Best ranking, 2020 onward</span><span class="value">0.56</span><span class="sub">ROC-AUC, close to a coin flip</span></div>
+    <div class="kpi"><span class="label">Best ranking, 2020 onward</span><span class="value">0.55-0.57</span><span class="sub">ROC-AUC, close to a coin flip</span></div>
   </div>
   <div class="panel">
     <figure>
-      <img src="figures/risk_models.png" alt="Four charts. Panel 1: ROC-AUC by test era for five models. In 2017-2019 logistic regression scores 0.65 and LightGBM with economic data 0.64, while the two rule-based scores are 0.48 and 0.50. In 2020-2022 and 2023 onward all models score between 0.47 and 0.56. Panel 2: share of defaults caught by contacting the riskiest 20 percent: about 34 percent for the best models in 2017-2019 against 20 to 21 percent for the rules, and 23 to 26 percent for models after 2020. Panel 3: calibration; predicted and observed default rates rise together in 2017-2019, with predictions too high in the riskiest groups, and are nearly flat after 2020. Panel 4: the largest contributions to the LightGBM score are recent state house-price change, months late in the prior year, and today's loan-to-value." loading="lazy">
+      <img src="figures/risk_models.png" alt="Four charts. Panel 1: ROC-AUC by test era for five models. In 2017-2019 logistic regression scores 0.65 and LightGBM with economic data 0.64, while the two rule-based scores are 0.48 and 0.50. In 2020-2022 and 2023 onward all models score between 0.47 and 0.57. Panel 2: share of defaults caught by contacting the riskiest 20 percent: about 33 to 34 percent for the best models in 2017-2019 against 20 to 21 percent for the rules, and about 22 to 27 percent for models after 2020. Panel 3: calibration; predicted and observed default rates rise together in 2017-2019, with predictions too high in the riskiest groups, and are nearly flat after 2020. Panel 4: the largest contributions to the LightGBM score are recent state house-price change, today's loan-to-value, and months late in the prior year." loading="lazy">
       <figcaption>Rolling out-of-time test. ROC-AUC 0.5 = coin flip, 1.0 = perfect. Full tables: <code>docs/risk_results.md</code>.</figcaption>
     </figure>
   </div>
@@ -223,32 +223,43 @@
       <ul class="gaps">
         <li><b>The textbook rule ranks worse than chance.</b> Once a borrower is already 60+ days late, their credit score and loan-to-value at origination say little about what happens next; in 2008-2013 higher-score borrowers defaulted more often.</li>
         <li><b>What matters is the economy now.</b> Whether the borrower is underwater, recent local house-price moves and recent missed payments are the strongest signals. Adding them lifts LightGBM from 0.60 to 0.64 in 2017-2019.</li>
-        <li><b>Simple beats complex.</b> Logistic regression ranks as well as LightGBM in every era. The value comes from the right inputs, not the more complex model.</li>
-        <li><b>Little lost to time.</b> On 2017-2019, a model trained only on older years (0.65) almost matches one trained within the era itself (about 0.68).</li>
+        <li><b>Simple beats complex.</b> Logistic regression ranks about as well as LightGBM in every era (within 0.03). The value comes from the right inputs, not the more complex model.</li>
       </ul></div>
     <div class="callout impl"><h3>Where the model fails</h3>
-      <p><b>After 2020, defaults are close to unpredictable from this data</b> (ROC-AUC 0.52-0.57). Only about 2% of 2017+ loans end in foreclosure or a similar sale; most later "defaults" are borrowers still 180+ days late after a relief plan, which depends on how programmes ended rather than on credit risk. Even a model trained within that era reaches only about 0.58.</p>
+      <p><b>After 2020, defaults are close to unpredictable from this data</b> (ROC-AUC 0.52-0.57). Only about 2% of loans that fell behind from 2017 on ended in foreclosure or a similar sale within two years, against about 24% counted as defaults; most later "defaults" are borrowers still 180+ days late after a relief plan, which depends on how programmes ended rather than on credit risk.</p>
       <p><b>Calibration drifts.</b> In 2017-2019 the model's predicted default rates are too high in the riskiest groups, so scores should be used to rank borrowers, not as probabilities, unless they are recalibrated.</p></div>
   </div>
   <h3 class="subhead">Relief: does it help, and for whom? (2014-2019)</h3>
   <div class="panel">
     <figure>
-      <img src="figures/relief_effects.png" alt="Four charts on relief, 2014 to 2019. Panel 1: the predicted chance of getting relief overlaps closely for customers with and without relief, mostly between 5% and 30%. Panel 2: every method gives about 4 to 5 points fewer defaults and about 8 points more customers back on track with relief; the 95% ranges exclude zero. Panel 3: the fifth of customers predicted to benefit most had about 18 points fewer defaults with relief, while the fifth predicted to benefit least had about 16 points more. Panel 4: offering relief to the riskiest customers first gives the lowest default rate at most shares, below a model of predicted benefit and well below random choice." loading="lazy">
+      <img src="figures/relief_effects.png" alt="Four charts on relief, 2014 to 2019. Panel 1: the predicted chance of getting relief overlaps closely for customers with and without relief. Panel 2: every method gives about 4 to 5 points fewer defaults and about 8 points more customers back on track with relief; the 95% ranges exclude zero. Panel 3: the fifth of customers predicted to benefit most had about 18 points fewer defaults with relief, while the fifth predicted to benefit least had about 16 points more. Panel 4: offering relief to the riskiest customers first gives the lowest default rate at most shares, below a model of predicted benefit and well below random choice." loading="lazy">
       <figcaption>9,295 customers who first fell 60+ days late in 2014-2019 (1,389 got relief in the first 3 months), excluding the 2017 hurricane cases. Doubly robust estimates combine a model of who gets relief with a model of outcomes, so they stay accurate if either one is right. Tables: <code>docs/relief_effects.md</code>.</figcaption>
     </figure>
   </div>
   <div class="callouts">
     <div class="callout"><h3>Main finding</h3>
       <ul class="gaps">
-        <li><b>The effect is real in the data, and smaller than the raw gap.</b> Four different adjustment methods agree: relief customers defaulted about 4 to 5 points less and about 8 points more got back on track. After weighting, the relief and no-relief groups match on every measured feature.</li>
+        <li><b>The effect is real in the data, and smaller than the raw gap.</b> Three adjustment methods and the raw comparison agree: relief customers defaulted about 4 to 5 points less and about 8 points more got back on track. After weighting, the relief and no-relief groups match on every measured feature.</li>
         <li><b>It works for the customers who get it, not for everyone.</b> If every customer who fell behind got relief, the average drop in defaults would be only about 2 points, too small to tell apart from zero.</li>
         <li><b>Trial and repayment plans help; a pause alone does not.</b> Trial plans: about 9 points fewer defaults and 17 more back on track. Repayment plans: about 7 points fewer defaults. Forbearance: 15 points more defaults.</li>
         <li><b>Ranking by risk is the simplest good targeting rule.</b> Customers with high risk scores are also those predicted to benefit most (rank correlation 0.63), and targeting by risk does about as well as the dedicated "who benefits" models.</li>
       </ul></div>
     <div class="callout impl"><h3>2017 hurricanes, reported separately</h3>
       <p>440 customers fell behind in Florida, Texas or Puerto Rico after Hurricanes Harvey, Irma and Maria (August 2017 to March 2018). Lenders gave disaster forbearance almost automatically (285 got relief, 91% of it forbearance), so there are almost no similar customers without relief to compare against. They are left out of the main analysis. Their default rate was about the same with and without relief (19% vs 20%, unadjusted).</p>
-      <p><b>Still to come:</b> a placebo test (relief should not "affect" anything that happened before it started).</p></div>
+</div>
   </div>
+  <h3 class="subhead">Can the relief result be trusted? Three checks</h3>
+  <div class="tablebox wrap">
+  <table>
+    <thead><tr><th>Check</th><th>Result</th><th>What it means</th></tr></thead>
+    <tbody>
+      <tr><td><b>Placebo test</b>: "effect" of relief on missed payments in the year <em>before</em> customers fell behind, with that history left out of the adjustment</td><td>Raw gap +3.6 points; adjusted &minus;0.7 (range &minus;3.7 to 2.3)</td><td><b>Passes.</b> Relief cannot change the past, and the method correctly finds no effect.</td></tr>
+      <tr><td><b>Hidden-factor sensitivity</b> (E-value): how strong an unmeasured factor would need to be to explain the effect away</td><td>Default: 1.5 (1.24 for the edge of the range). Back on track: 1.7 (1.47)</td><td><b>Moderate.</b> A factor such as job loss, making both relief and default about 1.5 times as likely, could explain the default result. The back-on-track result is sturdier. Only a randomized pilot rules this out.</td></tr>
+      <tr><td><b>Stability</b> across years and loan ages</td><td>Default: &minus;12.6 points for customers who fell behind in 2014-2015; &minus;1.2 in 2016-2017 and +1.9 in 2018-2019 (neither distinguishable from zero). &minus;12.2 for loans made in 1999-2008; &minus;2.8 for loans made since 2009 (not distinguishable from zero), where back on track still rises by 6.5 (range 2.8 to 10.1)</td><td><b>Concentrated.</b> The default reduction comes mostly from older, riskier loans and the early years, consistent with relief helping most where risk is highest. The 4-point average should not be read as a uniform effect.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">Doubly robust estimates on customers who got relief, in percentage points, re-estimated for these checks (so they can differ from the main estimates by a few tenths). Source: <code>src/relief_checks.py</code>, <code>docs/relief_checks.md</code>.</p>
 </section>
 
 <section class="view" id="design">
@@ -278,7 +289,7 @@
   <table>
     <thead><tr><th>Decision</th><th>Chosen</th><th>Main alternative</th><th>Evidence (2017-2019, out of time)</th><th>Trade-off</th></tr></thead>
     <tbody>
-      <tr><td><b>Who is most likely to default?</b></td><td><b>Logistic regression</b> with loan data plus house prices, unemployment and mortgage rates</td><td>Gradient-boosted trees (LightGBM) on the same data</td><td>Ranking (ROC-AUC): 0.65 vs 0.64. Riskiest 20% reach 33% vs 34% of future defaults. Both much better than the usual lender rule (AUC 0.48, 21%). No difference after 2020 either.</td><td>LightGBM can find interactions and copes with missing values on its own, but it gave no gain here, needs more tuning, and its decisions need extra tools to explain. Logistic regression shows how much each factor counts, so each decision can be explained to a customer, checked for fair lending and approved by model risk teams, and it is cheap to retrain. The price: it misses interactions we did not build in, and its predicted default rates run high (37% predicted vs 29% actual in 2017-2019), so it is used to rank customers, not to quote odds.</td></tr>
+      <tr><td><b>Who is most likely to default?</b></td><td><b>Logistic regression</b> with loan data plus house prices, unemployment and mortgage rates</td><td>Gradient-boosted trees (LightGBM) on the same data</td><td>Ranking (ROC-AUC): 0.65 vs 0.64. Riskiest 20% reach 33% vs 34% of future defaults. Both much better than the usual lender rule (AUC 0.48, 21%). Within 0.03 of each other after 2020 too.</td><td>LightGBM can find interactions and copes with missing values on its own, but it gave no gain here, needs more tuning, and its decisions need extra tools to explain. Logistic regression shows how much each factor counts, so each decision can be explained to a customer, checked for fair lending and approved by model risk teams, and it is cheap to retrain. The price: it misses interactions we did not build in, and its predicted default rates run high (37% predicted vs 29% actual in 2017-2019), so it is used to rank customers, not to quote odds.</td></tr>
       <tr><td><b>Who should get relief first?</b></td><td><b>Rank by default risk</b> (the model above)</td><td>Causal machine learning that predicts each customer's benefit directly (causal forest, T-learner, X-learner)</td><td>At today's relief rate, default rate 36.8% when the riskiest get relief first vs 36.7% when the largest predicted benefit goes first (39.5% at random). Risk and predicted benefit largely agree (rank correlation 0.63).</td><td>Benefit models aim at the right target and could flag customers relief does not help (the safest fifth did worse with relief). But they need many past relief outcomes, their estimates are noisy for middle groups, and they are hard to check without an experiment. A risk ranking works now, before any pilot; a benefit model can be trained properly on the pilot's randomized data.</td></tr>
       <tr><td><b>Does relief work?</b></td><td><b>Doubly robust estimate</b>: combines a model of who gets relief with a model of outcomes</td><td>Simple comparison of customers with and without relief</td><td>Simple gap: 4.4 points fewer defaults. Doubly robust: 4.3 (range 1.4 to 7.3). Outcome-model and weighting methods: 4.3 and 4.7.</td><td>The simple comparison is easy to explain but is biased whenever lenders pick who gets relief. The doubly robust estimate stays accurate if either of its two models is right, at the cost of more complexity. Here all methods agree, which itself is evidence the result is not an artefact of one method.</td></tr>
     </tbody>
@@ -305,12 +316,13 @@
     <h2>What these results can and cannot support</h2></div>
   <div class="panel">
     <ul class="gaps">
-      <li><b>Observational data.</b> Servicers decide who gets relief, and borrowers decide whether to accept. Relief results show association, not causation.</li>
+      <li><b>Observational data.</b> Servicers decide who gets relief, and borrowers decide whether to accept. Relief results show association, not causation. We checked overlap and balance, four estimation methods agree, and a placebo test passes. But a hidden factor only about 1.5 times as strong (E-value) could explain the default result away. A randomized pilot settles this.</li>
+      <li><b>The effect is not uniform.</b> The default reduction is concentrated in loans made before 2009 and in customers who fell behind in 2014-2015. For loans made since 2009 and for 2016-2019, the default effect cannot be told apart from zero, though more customers still got back on track.</li>
       <li><b>The biggest driver of default is unobserved.</b> Job loss and income shocks are not in the data.</li>
       <li><b>Eras differ.</b> Post-2008 modifications, 2014-2019 plans, and COVID forbearance were different programmes in different economies. We report results by era.</li>
       <li><b>Population.</b> Prime, conventional, fixed-rate, fully documented Freddie Mac loans only. No FHA/VA or subprime loans.</li>
       <li><b>Mortgages are not card installment plans.</b> Results inform the method and plausible ranges, not the exact numbers for another product.</li>
-      <li><b>Fairness.</b> The data contain no race or ethnicity. Any fairness check is limited to available slices such as credit-score bands and region, and is not a disparate-impact analysis.</li>
+      <li><b>Fairness.</b> The data contain no race, ethnicity, income or age. Our fairness check covers only credit-score band, first-time buyers, loan age and region, and is not a disparate-impact analysis. It shows that a riskiest-first policy would shift relief away from first-time buyers (15% today to 7%) and the West and South, toward the Midwest and higher credit scores.</li>
     </ul>
   </div>
 </section>
@@ -327,16 +339,44 @@
       <li><b>Network failures.</b> Downloads of economic data retry, report which series failed, and the saved copies are committed so the analysis does not depend on the source staying online.</li>
       <li><b>No look-ahead in economic data.</b> Tests confirm a house-price or unemployment figure is not used before its publication date.</li>
       <li><b>Leakage guard.</b> A unit test changes all post-entry data and confirms no feature changes.</li>
-      <li><b>43 automated tests</b> run on synthetic data, so they need no Freddie Mac download.</li>
+      <li><b>62 automated tests</b> run on synthetic data, so they need no Freddie Mac download. Generated test data in the Freddie Mac layout lets anyone run the full pipeline end to end.</li>
     </ul>
   </div>
 </section>
 
 <section class="view" id="implications">
   <div class="qhead"><span class="eyebrow">10 · Implications</span>
-    <h2>What this suggests for JPMorgan Chase's card installment portfolio</h2></div>
-  <div class="callout impl"><h3><span class="pill warn">Analogy, not a result</span> &nbsp;Pending</h3>
-    <p>Once the relief results are in, this section will set out what the mortgage evidence suggests for offering relief across Chase's card installment portfolio: who to reach first, which kind of help to offer, the likely effect on defaults, collection costs and retention, and what a small randomized pilot would need to show before rolling it out.</p></div>
+    <h2>What this suggests for JPMorgan Chase's card installment portfolio: target the riskiest, offer a path back, and prove it in a pilot</h2></div>
+  <p class="note"><span class="pill warn">Directional evidence from mortgages</span> Card installment customers differ from mortgage borrowers, so these are expectations for a pilot to test, not forecasts of Chase's numbers.</p>
+  <div class="grid">
+    <div class="panel"><h3>1. Who to reach first</h3>
+      <p><b>The customers the risk model ranks riskiest on the day they fall behind.</b> That is where relief did the most: in the riskiest fifth, 41% defaulted with relief against 67% of similar customers without it. In the safest fifth, relief showed no benefit.</p>
+      <p>Targeting alone helps. Giving relief to the same number of customers as today (about 15% of those who fall behind), but choosing the riskiest first, gave an estimated default rate of about 37% instead of 39.5% at random: <b>roughly 27 fewer defaults per 1,000 customers who fall behind, with no more relief than today.</b></p></div>
+    <div class="panel"><h3>2. Which help to offer</h3>
+      <p><b>Plans with a path back to normal payments:</b> trial plans leading to new terms (about 9 points fewer defaults, 17 points more customers back on track) and catch-up repayment plans (about 7 points fewer defaults).</p>
+      <p><b>Not a payment pause on its own.</b> Forbearance without a plan for what follows was linked to 15 points more defaults. If a pause is offered, it should come with a scheduled next step.</p></div>
+    <div class="panel"><h3>3. What to expect</h3>
+      <ul class="gaps">
+        <li><b>Fewer defaults and collection cases:</b> about 4 fewer defaults per 100 customers given relief overall, far more among the riskiest. In calmer years and on newer loans the default effect was much smaller, so expect the gain to come mostly from the riskiest accounts.</li>
+        <li><b>More customers repaying:</b> about 8 more per 100 back on six months of on-time payments.</li>
+        <li><b>No loss of customers:</b> relief did not change how many paid off early and left.</li>
+        <li><b>Model:</b> start with the simple, explainable risk model (logistic regression). It is as accurate as the complex one and easier to govern.</li>
+      </ul></div>
+    <div class="panel"><h3>4. What the pilot must show</h3>
+      <p>Randomize relief among card installment customers who fall behind, stratified by risk score, and measure charge-offs, getting back on track and retention. Accounts needed <b>per arm</b> (two-sided 5% test, 80% power):</p>
+      <div class="tablebox"><table>
+        <thead><tr><th>Charge-off rate without relief</th><th>Detect 3 pts</th><th>5 pts</th><th>8 pts</th></tr></thead>
+        <tbody>
+          <tr><td>10%</td><td>1,356</td><td>435</td><td>138</td></tr>
+          <tr><td>20%</td><td>2,629</td><td>906</td><td>329</td></tr>
+          <tr><td>30%</td><td>3,554</td><td>1,251</td><td>471</td></tr>
+          <tr><td>40%</td><td>4,129</td><td>1,471</td><td>564</td></tr>
+        </tbody></table></div>
+      <p class="note">3, 5 and 8 points are the proposal's low, base and high save rates. Example: at a 30% charge-off rate and the base 5-point save rate, about 1,250 accounts per arm; a control plus three offer types (repayment plan, new terms, pause) needs about 5,000. Source: <code>src/pilot_power.py</code>, <code>docs/pilot_power.md</code>.</p>
+      <p><b>Monitor who gets relief.</b> In the mortgage data a riskiest-first rule would have cut relief to first-time buyers from 15% to 7%, although their default risk was similar, and shifted it from the West and South to the Midwest. The pilot should track relief share by segment (new-to-credit customers, region, credit-score band) against a set tolerance, with fair-lending review before rollout.</p></div>
+  </div>
+  <div class="callout impl"><h3>Recommendation</h3>
+    <p>The mortgage evidence supports both claims behind the Adaptive Installment Credit proposal: relief is linked to fewer defaults and more customers repaying, and the benefit is concentrated in the riskiest customers, whom a simple model can identify on day one. It is strong enough to justify a randomized pilot, not a full rollout: the gaps are observational, a placebo test passes but a moderate hidden factor could still explain the default result, the effect is concentrated in the riskiest conditions, and card customers may respond differently.</p></div>
 </section>
 
 <section class="view" id="reproduce">
