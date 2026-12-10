@@ -16,6 +16,7 @@ Independent MIT student project; not produced by, endorsed by or affiliated with
 - Project brief: [`PROJECT_BRIEF.md`](PROJECT_BRIEF.md)
 - Plan and phases: [`PROJECT_PLAN.md`](PROJECT_PLAN.md)
 - Design decisions log: [`docs/decisions.md`](docs/decisions.md)
+- AI dialogue transcript (Claude Code, 7-10 Dec 2026): [`docs/ai_transcript.md`](docs/ai_transcript.md)
 
 ## Data
 
